@@ -5,7 +5,7 @@
 ## P0　基礎與規格固定
 
 - [x] P0.1　核對 [決策紀錄](docs/decisions/README.md)，選定工具鏈和 namespace。暫用 Java 21 相容層級、Gradle Wrapper、JUnit，將具體版本和校驗值固定在 repo。
-- [x] P0.2　建立 [建議模組](docs/architecture.md) 與依賴方向檢查。提供 Linux、Windows 的乾淨建置及測試指令，在 README 註明需求。建立 CI 執行建置、測試、規格資料檢查及產物清單。
+- [x] P0.2　建立 [建議模組](docs/architecture.md) 與依賴方向檢查。提供 Linux、Windows 的乾淨建置及測試指令，在 README 註明需求。以本機腳本 `tools/verify.sh` 執行建置、測試、規格資料檢查及產物清單（2026-12-18 決定不使用託管 CI，見 [決策紀錄](docs/decisions/README.md) D12）。
 - [x] P0.3　建立型別化 ID、錯誤碼、政策快照、Clock、序號及測試資料載入器。測試依賴可解析 JSON，domain 不讀檔。
 
 **出口**　全新 clone 可跑測試，故意加反向依賴會被拒絕。可產出空白程式庫骨架並由最小 consumer 載入。
@@ -73,4 +73,4 @@
 | 工作 | 提交 | 執行命令 | 測試結果與證據位置 | 未完成或風險 |
 |---|---|---|---|---|
 | 規劃基線 | plan | python3 tools/check_plan.py | 僅驗證文件與範例 | P0–P7 尚未開始 |
-| P0.1–P0.3 | bdfc2d7（feat/core-foundation） | `./gradlew build checkModuleDeps --rerun-tasks`；`python tools/check_plan.py` | 7 套件 21 測試全過（含最小 consumer 與 geometry.json 載入）；故意加 land-domain→land-api 被 checkModuleDeps 拒絕；wrapper 發行檔與依賴校驗值已固定 | CI 尚未在 GitHub 實跑；land-core 目前未用到 domain（P1 才引入）；校驗值需在 CI 二次確認 |
+| P0.1–P0.3 | bdfc2d7（feat/core-foundation） | `./gradlew build checkModuleDeps --rerun-tasks`；`python tools/check_plan.py` | 7 套件 21 測試全過（含最小 consumer 與 geometry.json 載入）；故意加 land-domain→land-api 被 checkModuleDeps 拒絕；wrapper 發行檔與依賴校驗值已固定 | 託管 CI 已依 D12 移除、改本機驗證（見後列）；land-core 目前未用到 domain（P1 才引入） |

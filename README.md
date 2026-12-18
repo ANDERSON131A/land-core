@@ -33,7 +33,7 @@ git switch -c feat/core-foundation plan
 | 清空重建 | `./gradlew clean build` | `gradlew.bat clean build` |
 | 規格資料檢查 | `python3 tools/check_plan.py` | `py -3 tools/check_plan.py` |
 
-模組依賴方向：land-domain、land-api 只能用標準函式庫；land-core 依賴兩者；land-memory 依賴 core；land-testkit 可依賴全部，並以 Jackson 讀取 JSON 範例。故意把 domain 指向其他模組會被 `checkModuleDeps` 拒絕。CI（`.github/workflows/ci.yml`）在 Linux 與 Windows 執行上述全部並上傳 JAR 與產物清單。
+模組依賴方向：land-domain、land-api 只能用標準函式庫；land-core 依賴兩者；land-memory 依賴 core；land-testkit 可依賴全部，並以 Jackson 讀取 JSON 範例。故意把 domain 指向其他模組會被 `checkModuleDeps` 拒絕。一次跑完規格檢查、建置、測試、依賴方向檢查並產出 JAR 產物清單（`build/manifest/artifacts-manifest.txt`）：`sh tools/verify.sh`（Windows 建議在 Git Bash 執行）。本專案不使用託管 CI，驗證在本機執行（見[決策紀錄](docs/decisions/README.md) D12）。
 
 ## 同一份判定，兩種部署
 
