@@ -74,3 +74,4 @@
 |---|---|---|---|---|
 | 規劃基線 | plan | python3 tools/check_plan.py | 僅驗證文件與範例 | P0–P7 尚未開始 |
 | P0.1–P0.3 | bdfc2d7（feat/core-foundation） | `./gradlew build checkModuleDeps --rerun-tasks`；`python tools/check_plan.py` | 7 套件 21 測試全過（含最小 consumer 與 geometry.json 載入）；故意加 land-domain→land-api 被 checkModuleDeps 拒絕；wrapper 發行檔與依賴校驗值已固定 | 託管 CI 已依 D12 移除、改本機驗證（見後列）；land-core 目前未用到 domain（P1 才引入） |
+| P0.2 修訂：改本機驗證 | faffd29 | `sh tools/verify.sh` | EXIT=0：check_plan 4 項 OK、建置成功、checkModuleDeps 通過、5 個 JAR 清單產出於 build/manifest/artifacts-manifest.txt；腳本會繞過失效的 JAVA_HOME 與 Windows python3 stub | 乾淨環境重現需另在無 Gradle 快取的機器驗證 |
