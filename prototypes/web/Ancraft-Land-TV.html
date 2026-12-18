@@ -1,0 +1,1231 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ANCRAFT · 領地模擬器</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--bg:#101417;--panel:#1a2024;--line:#30383e;--sub:#a2afb5;--mint:#62efc0;--gold:#ffcd70;--red:#ff8b83;--mono:ui-monospace,Consolas,monospace}
+body{margin:0;background:var(--bg);color:#f4f7f7;font:14px/1.5 system-ui,"Microsoft JhengHei","Noto Sans TC",sans-serif;font-variant-numeric:tabular-nums}button,input,select,textarea{font:inherit;color:inherit}button,select{cursor:pointer;border:1px solid var(--line);background:#242c31;border-radius:8px;padding:8px 12px;white-space:nowrap}button{display:inline-flex;justify-content:center;align-items:center;gap:7px;font-weight:600;transition:background .15s}button:hover:not(:disabled){background:#354048}button:disabled{opacity:.45;cursor:not-allowed}button:active:not(:disabled){transform:translateY(1px)}:focus-visible{outline:2px solid var(--mint);outline-offset:2px}
+svg{width:18px;height:18px;flex:none;vertical-align:middle}.row,.spread,.group,.nav,.brand,.controls,.tabs,.legend,.logrow,.navWrap{display:flex;align-items:center;gap:10px}.spread,.nav{justify-content:space-between}.group{gap:6px}.sub,small{color:var(--sub)}small,.small{font-size:12px}.mint{color:var(--mint)}.gold{color:var(--gold)}.red{color:var(--red)}b,strong{font-weight:650}h1,h2,h3,p{margin:0}h1{font-size:18px;font-weight:600}h2{font-size:18px;letter-spacing:.03em}h3{font-size:15px}.mono{font-family:var(--mono)}.icon{padding:0;width:36px;height:36px}.bare{background:transparent;border-color:transparent;color:var(--sub)}
+header{border-bottom:1px solid var(--line);background:#151a1e}.nav,main{width:min(1540px,95%);margin:auto}.nav{min-height:74px;padding:12px 0}.brand{font-size:20px;letter-spacing:1.5px;font-weight:900;gap:11px}.brand svg{width:35px;height:38px}.divide{height:22px;width:1px;background:#3a4349;margin:0 7px}.controls{gap:8px}.controls .time{margin-right:8px}.time svg{color:var(--gold)}#clock{font-family:var(--mono);color:#bfc9cf}.seg{background:#101518;border:1px solid var(--line);padding:3px;display:flex;border-radius:9px;gap:2px}.seg button{background:transparent;border:0;padding:5px 11px;font-size:13px;color:var(--sub);border-radius:6px}.seg button.on{background:#33413f;color:var(--mint)}#play{background:var(--mint);color:#112b24;width:37px;height:37px;border:0}.nav button{height:37px}.seg button{height:29px}.nav button:hover{filter:brightness(1.12)}
+main{padding:22px 0 24px}.work{display:grid;grid-template-columns:minmax(0,1fr) 350px;gap:18px}.panel{background:var(--panel);border:1px solid var(--line);border-radius:15px;overflow:hidden}.mapBox{display:flex;flex-direction:column}.view{flex:1;position:relative;min-height:clamp(465px,61vh,850px);overflow:hidden;background:#456d3a;isolation:isolate}
+canvas{position:absolute;inset:0;width:100%;height:100%;cursor:crosshair;touch-action:none}canvas:active{cursor:grabbing}.float{position:absolute;display:flex;align-items:center;background:#10191def;box-shadow:0 2px 6px #09161338;border:1px solid #ffffff24;border-radius:9px;backdrop-filter:blur(7px)}.place{top:16px;left:16px;padding:9px 12px;gap:9px;pointer-events:none;font-weight:650}.place .mono{color:#d3dfdf;font-weight:400;font-size:12px}.north{position:absolute;top:16px;right:19px;text-align:center;text-shadow:1px 2px 3px #102119;font:800 14px var(--mono);pointer-events:none}.north svg{display:block;width:24px;height:29px;filter:drop-shadow(1px 2px 2px #0009)}.tools{bottom:15px;right:15px;padding:2px;gap:1px}.tools button{background:transparent;border:0}.tools>span{min-width:44px;text-align:center;font:12px var(--mono)}.hint{bottom:15px;left:15px;padding:9px 12px;font-size:12px;gap:8px;color:#eff6f3;pointer-events:none}.legend{padding:14px 18px;gap:clamp(12px,2vw,36px);font-size:13px;color:#cbd3d8;flex-wrap:wrap}.legend span{display:flex;align-items:center;gap:7px}.sw{width:13px;height:13px;border-radius:3px;display:inline-block;border:2px solid var(--c);background:color-mix(in srgb,var(--c) 23%,transparent)}.sw.dash{border-style:dashed;background:none}.sw.hatch{border:1px solid #fb8279;background:repeating-linear-gradient(135deg,#ff847e 0 2px,#682f35 2px 4px)}
+.planner{display:flex;flex-direction:column;padding:19px 20px;gap:16px}.wallet{font:600 15px var(--mono);color:var(--gold)}.wallet svg{width:20px;height:20px}.tabs{width:100%;gap:3px}.tabs button{flex:1;height:35px;font-size:14px}.tabs button.on{background:#293f39}.section{border-top:1px solid var(--line);padding-top:14px}.steppers{display:flex;align-items:center;gap:6px}.steppers button{width:30px;height:30px;padding:0}.steppers svg{width:15px}.steppers strong{font:700 20px var(--mono);width:38px;text-align:center;color:var(--mint)}input[type=range]{width:100%;margin:14px 0 3px;appearance:none;height:5px;background:linear-gradient(90deg,var(--mint) var(--pct),#3b464b var(--pct));border-radius:9px;cursor:pointer;vertical-align:middle}input[type=range]::-webkit-slider-thumb{appearance:none;width:15px;height:15px;border-radius:50%;background:var(--mint);border:2px solid #d6fff0;box-shadow:0 1px 6px #0006}input[type=range]::-moz-range-thumb{background:var(--mint);border-color:white;border-radius:50%}.scale{font:12px var(--mono);color:var(--sub);margin-top:6px}
+#plot{max-width:100%;width:100%;font-size:13px;background:#222b30;padding:9px 11px}.details{display:grid;gap:9px}.details .spread>span:first-child{color:var(--sub)}.amount{font-size:18px}.info{padding:12px;border-radius:9px;background:#202c2b;border:1px solid #314741;line-height:1.6;font-size:13px}.info.warn{background:#332829;border-color:#58393a}.info .row{gap:7px}.info p{color:#ced5d5;margin-top:5px;font-size:12px}.action{margin-top:auto;display:grid;gap:10px}.primary{border:0;color:#0b3025;background:var(--mint);font-weight:750;font-size:15px;min-height:44px}.primary:hover:not(:disabled){background:#89ffda}.wide{width:100%}.minor{font-size:12px;padding:5px 9px}
+#manage{display:grid;gap:11px;max-height:clamp(350px,55vh,720px);overflow:auto;scrollbar-color:#455460 transparent}.case{border:1px solid var(--line);background:#141a1e;border-radius:10px;padding:12px}.case p{font-size:13px;color:#b9c4c9;margin:6px 0 3px}.case button{margin-top:8px}.chip{font-size:12px;color:#bcdbd0;padding:3px 7px;background:#2c3c39;border-radius:5px}.feed{margin-top:18px}.feedtop{padding:12px 18px;border-bottom:1px solid var(--line)}.feedtop h2{font-size:16px}.filters button{font-size:13px;padding:4px 9px;height:29px}.filters button.on{color:var(--mint);background:#273d37}#logs{height:145px;overflow:auto;scrollbar-color:#475459 transparent}.logrow{padding:10px 19px;gap:15px;color:#d9dfe3;font-size:13px;min-height:45px;border-bottom:1px solid #2a3237}.logrow time{font:12px var(--mono);color:#9aa9b0;min-width:75px}.tag{flex:none;text-align:center;padding:2px 7px;border-radius:5px;font-size:12px;font-weight:600;background:#2e393f;color:#bcc9d3}.logrow .tag{min-width:42px}.tag.mine{color:#73edc4;background:#203e35}.tag.npc{background:#34304a;color:#c8affd}.tag.deal{background:#483828;color:#ffc588}.dot{width:7px;height:7px;border-radius:50%;display:inline-block;background:currentColor}.online{font-size:12px;margin-left:4px}.notice{font-size:12px;color:#adbfbe;line-height:1.55}
+dialog{width:min(475px,94vw);padding:22px;background:#1b2226;border:1px solid #424e52;border-radius:16px;box-shadow:0 16px 60px #0007;color:#eef4f3;max-height:90dvh;overflow:auto}dialog::backdrop{background:#070b0ecc;backdrop-filter:blur(4px)}dialog .body{margin:14px 0}dialog p{font-size:14px;color:#c7d2d4;margin:9px 0;line-height:1.75}dialog button{min-height:36px}dialog .foot{display:flex;gap:9px;justify-content:flex-end}dialog .foot button{min-height:40px}dialog label{display:flex;align-items:center;justify-content:space-between;margin:9px 0;gap:10px}input[type=number],textarea{min-width:0;width:100px;border-radius:7px;border:1px solid #39474e;padding:7px 10px;background:#14191d}textarea{width:100%;resize:vertical;font:13px/1.6 var(--mono)}details{margin-top:13px}summary{cursor:pointer;color:var(--mint);padding-bottom:9px}#error{color:var(--red);margin-bottom:8px}.scenario{display:grid;gap:9px}.scenario button{display:block;text-align:left;white-space:normal;padding:13px}.scenario small{display:block;margin-top:4px;font-weight:400}
+#toast{position:fixed;left:50%;bottom:23px;transform:translateX(-50%);border:1px solid #516560;border-radius:10px;padding:11px 17px;box-shadow:0 5px 30px #0008;background:#192824;z-index:9;max-width:92%;width:max-content;pointer-events:none;font-size:14px}
+[hidden]{display:none!important}
+@media(min-width:1600px){.work{grid-template-columns:minmax(0,1fr) 380px}}
+@media(max-width:1060px){.nav,main{width:96%}.work{grid-template-columns:minmax(0,1fr) 312px;gap:12px}.planner{padding:15px;gap:14px}.controls{gap:5px}.brand{font-size:17px}.navWrap{gap:5px}.nav .divide{margin:0 4px}.hint .extra,.hideMd{display:none}.legend{gap:12px;font-size:12px;padding:12px}.nav button{padding-inline:9px}}
+@media(max-width:850px){.work{grid-template-columns:1fr}.nav{flex-wrap:wrap;gap:10px}.navWrap{flex:1}.controls{order:3;width:100%;justify-content:center}.controls .time{margin-right:auto}.nav,main{width:94%}.view{min-height:0;height:clamp(300px,57vw,460px);flex:auto}.planner{gap:12px}.place{top:10px;left:10px}.north{top:10px;right:10px}.hint,.tools{bottom:9px}.legend{justify-content:space-around}.feedtop{padding:10px}.logrow{gap:8px;padding:10px}.feed{margin-top:12px}main{padding-top:13px}.online{display:none}.planner h2{font-size:16px}}
+@media(max-width:540px){.brand{font-size:15px;gap:6px}.brand svg{width:29px;height:32px}h1{font-size:15px}.nav .divide{margin-inline:3px}.navWrap{gap:5px}.nav button{font-size:12px;height:32px;padding:5px 7px}.nav .seg button{height:25px;padding:3px 8px}.controls .time{font-size:12px;gap:5px}.controls .time svg{width:15px}.hint{display:none}.tools{right:8px}.tools button{width:27px;height:26px}.tools>span{font-size:11px;min-width:34px}.place{font-size:12px;padding:6px 9px;gap:5px}.legend{gap:6px;padding:10px 6px;font-size:11px}.sw{width:11px;height:11px}.legend span{gap:4px}.feedtop .row{gap:4px}.feedtop h2{font-size:14px}.filters{gap:2px}.filters button{font-size:12px;padding:3px 6px}.logrow{font-size:12px;align-items:baseline}.logrow time{min-width:63px;font-size:10px}.logrow .tag{min-width:35px;font-size:10px}.north svg{height:22px}.controls{gap:4px}.nav .icon{width:32px}dialog{padding:15px}}
+
+#demoBar{margin:0 0 13px;padding:10px 16px;background:#1c302c;border-color:#3a5f53}
+#demoMsg{font-size:13px;margin-top:3px}
+body.demo .planner{pointer-events:none}
+body.demo canvas{cursor:grab}body.demo .hint{display:none}body.demo #toast{display:none}
+@media(max-width:450px){.nav>.row{gap:4px}.nav .icon{width:28px}#demoBar{padding:9px 10px}.controls .time{gap:3px}.nav .seg button{padding:3px 6px}}
+#tvBtn{color:#102822;background:var(--mint);border:0}
+#tvBtn:hover{background:#97ffdc}
+#inbox{width:100%;border:1px solid #467892;color:#a9e8ff;background:#203743;white-space:normal;font-size:13px}
+#inbox:hover{background:#274653}.incoming.chosen{border-color:#6ac0e2}.incoming .chip{background:#203743;color:#a9e8ff}.incoming .row{gap:7px}.incoming button{flex:1;min-height:34px;padding-inline:6px}.incoming button.bare{color:#96bcd3}.incoming button.red{background:#422a30;border-color:#68434c}.incoming button.red:hover{background:#5a333c}.legend{justify-content:space-between;gap:8px}
+#tvBar,#tvPanel,.tv .buttons,.tv #step,.tv .planner,.tv .feed,.tv .tools,.tv .hint,.tv #toast,.tv #demoBar{display:none}
+.tv main{width:min(96%,2200px);padding:0 0 2vh}.tv .nav{width:min(96%,2200px)}
+.tv #tvBar{display:flex;position:relative;align-items:center;justify-content:space-between;min-height:68px;margin:0 0 2vh;padding:10px 0 12px;gap:6px}
+#tvBar .chip{color:var(--mint);font-size:15px;padding:6px 11px}#round{font-size:16px}
+#progress{position:absolute;bottom:0;height:3px;background:#29363a;width:100%}#progress i{display:block;height:100%;background:var(--mint);width:0%}
+.tv #tvPanel{padding:clamp(18px,2vw,40px);display:flex;flex-direction:column;gap:clamp(10px,2vh,26px);background:linear-gradient(150deg,#1f302e,#1a2126 55%);justify-content:center}
+#tvPhase{color:var(--mint);font-size:clamp(14px,1.2vw,26px);font-weight:700}
+#tvHead{font-size:clamp(23px,2.1vw,46px);line-height:1.3}
+#tvText{font-size:clamp(16px,1.3vw,32px);line-height:1.7;color:#cfdddf;min-height:5.1em}
+#tvSteps{display:grid;gap:clamp(7px,1.3vh,22px);border-top:1px solid #354240;padding:2vh 0}
+#tvSteps .row{font-weight:600;color:#94a5ac;font-size:clamp(14px,1.15vw,26px);gap:12px}
+#tvSteps .row b{width:1.65em;height:1.65em;display:grid;place-items:center;border:1px solid #4d5758;border-radius:50%;font:inherit}
+#tvSteps .now{color:var(--mint)}#tvSteps .now b{border-color:transparent;background:var(--mint);color:#113528}
+#tvSteps .done b{color:var(--mint)}
+#tvData{display:flex;justify-content:space-between;font-size:clamp(14px,1.15vw,26px);gap:10px}
+.tv .work{grid-template-columns:minmax(0,1fr) 31%;height:calc(96dvh - 143px);min-height:510px}
+.tv .view{min-height:0;pointer-events:none}.tv .legend{font-size:clamp(12px,1.1vw,28px)}.tv .mapBox{position:relative}
+.tv #tvStamp{position:absolute;bottom:5%;left:5%}
+@media(min-width:1500px){.tv .nav{font-size:19px}.tv .nav button{font-size:16px}.tv .place{font-size:19px}}
+@media(max-width:1190px){.buttons .hideMd{display:none}.buttons{gap:6px}.buttons button{padding-inline:9px}}
+@media(max-width:980px){.buttons #tvBtn svg{display:none}.navWrap h1{font-size:16px}.nav .controls{gap:4px}.nav .controls .time{margin-right:0}.nav .controls button{padding-inline:6px}.tv .work{grid-template-columns:minmax(0,1fr) 35%}}
+@media(max-width:850px){.tv .work{display:flex;flex-direction:column;height:auto;min-height:0;gap:10px}.tv .view{height:clamp(230px,46dvh,520px)}.tv #tvPanel{padding:14px;gap:6px}.tv #tvSteps{display:none}.tv #tvText{min-height:0}.tv #tvBar{min-height:52px;margin-bottom:10px}#tvTime{display:none}.tv #tvBar .row{gap:5px}.tv #tvBar button{font-size:12px;padding:6px 8px}.tv #tvBar .chip,#round{font-size:12px}.tv #tvBar .chip{padding:4px 6px}.tv #tvBar svg{display:none}}
+@media(max-width:540px){.nav .buttons button{padding-inline:6px}.nav .buttons{gap:4px}.buttons #tvBtn{font-size:11px}.legend{gap:5px;font-size:10px}.legend span{gap:3px}.legend .sw{width:9px;height:9px}}
+@media(max-width:380px){.nav .brand{font-size:12px;letter-spacing:0}.nav .navWrap h1{font-size:13px}.navWrap .divide{display:none}.nav .buttons button{padding-inline:4px}.nav .buttons svg{width:15px}.tv #tvBar button{padding:5px}.tv #tvBar .chip{font-size:11px}}
+@media(min-width:851px) and (max-height:780px){.tv #tvPanel{padding:16px;gap:9px}#tvSteps{gap:6px;padding:10px 0}.tv #tvText{min-height:4.6em}.tv #tvBar{min-height:54px;padding:6px 0 9px}.tv .work{height:calc(96dvh - 130px);min-height:460px}.tv .nav{min-height:62px;padding:8px 0}}
+@media(max-width:410px){.nav .brand{font-size:12px;letter-spacing:0}.nav .navWrap h1{font-size:13px;white-space:nowrap}.navWrap .divide{display:none}.nav .buttons button{padding-inline:4px}.nav .buttons svg{width:15px}}
+@media(max-width:345px){.nav .brand svg{width:22px}.nav .brand{font-size:11px}.nav .navWrap h1{font-size:12px}.nav .controls .time{font-size:11px}.nav .controls button{padding-inline:4px}}
+
+
+#lab{color:#ffcf73;background:#393225;border:1px solid #554931;padding:4px 7px;font-size:12px}
+#lab:hover{background:#514329}
+.book,.quote{background:#20292e;padding:11px;border:1px solid #39484e;border-radius:8px;margin:10px 0;font-size:13px}
+.quote p,.incoming .bidtext,.book p.gold{color:var(--gold)}
+.bookrow{display:grid;grid-template-columns:1.35fr 1fr 1fr 1fr;text-align:right;font:13px/1.9 system-ui,sans-serif}
+.bookrow>*:first-child{text-align:left}
+.stack{display:flex;overflow:hidden;height:9px;border-radius:5px;background:#11171a;margin:8px 0}
+.case button+button{margin-left:4px}.incoming .row{gap:4px}.incoming .row button{margin-left:0}
+.case .minor{padding:5px 7px}.planner h2{font-size:16px}
+#manage:has(.book){max-height:clamp(465px,64vh,780px)}
+@media(max-width:1080px){.planner>.spread:first-child{flex-wrap:wrap}.planner .wallet{font-size:14px}.planner h2{font-size:15px}}
+@media(max-width:380px){.incoming .row{flex-wrap:wrap}.incoming .row button{font-size:11px}.planner>.spread:first-child{gap:6px}}
+#lotLegend,#lotTime,#lastOffers,.tv:not(.ticker) .marketOnly,.auctionTV .legend,.auctionTV .north{display:none}
+#program{font-size:14px;font-weight:650;color:var(--mint);background:#1b322e;border-color:#35564b}
+.tv .navWrap h1{white-space:nowrap}
+.tv #tvBar>.row{gap:8px}
+.tv #tvBar button{font-size:13px;padding:7px 11px}
+.tv.ticker .work{grid-template-columns:minmax(0,1fr) minmax(400px,35%)}
+.tv.ticker #tvPanel{padding:clamp(15px,1.7vw,38px);gap:clamp(8px,1.5vh,24px)}
+.tv.ticker #tvText{font-size:clamp(15px,1.27vw,29px);line-height:1.65;min-height:4.9em}
+.tv.ticker #tvHead{font-size:clamp(21px,1.95vw,44px)}
+.tv.ticker #tvSteps{display:grid;font-size:clamp(14px,1.13vw,24px)}
+.tv.auctionTV #tvSteps{gap:0;padding:1.5vh 0 .8vh}
+.tv.auctionTV #tvData{font-size:clamp(13px,1.05vw,24px);border-top:1px solid #384744;padding-top:1.5vh;color:#bdd0d1;gap:6px}
+.tv.auctionTV #tvData b{color:var(--gold)}
+#lotTime,#lastOffers{border-radius:9px;background:#111a21ed;color:var(--mint);border:1px solid #ffffff2b;position:absolute;font-weight:650;font-size:clamp(13px,1.15vw,24px);padding:9px 14px}
+.auctionTV #lotTime{display:block;right:16px;top:16px}
+.auctionTV #lastOffers{display:grid;left:16px;bottom:16px;gap:5px;color:#ecf0eb;font-size:clamp(12px,1.05vw,23px)}
+#lastOffers span{font-size:.94em}
+.auctionTV #lotLegend{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-evenly;padding:14px 6px;gap:5px;font-weight:650;font-size:clamp(13px,1.1vw,25px)}
+.trow{display:grid;align-items:center;grid-template-columns:1.55fr 1fr 1fr 1fr 1fr;font-weight:550;text-align:right;min-height:clamp(32px,5.1vh,77px);padding:2px 9px;border-radius:6px;border:1px solid transparent;white-space:nowrap}
+.trow>*:first-child{text-align:left}
+.trow small{font-size:.83em;color:var(--sub)}
+.trow>*:first-child small{margin-right:10px}
+.trow b,.trow strong{color:var(--player)}
+.trow.move{background:color-mix(in srgb,var(--player) 10%,transparent);border-color:color-mix(in srgb,var(--player) 38%,transparent)}
+.trow.future{opacity:.52}.trow.th{font-size:.88em;color:#a7b7bb;min-height:2.3em}
+.tbtitle small{font-size:.82em}.tv .stack{height:clamp(9px,1.3vh,20px);margin:1.4vh 0 0}
+.tv.auctionTV .place{font-size:clamp(12px,1.1vw,24px)}
+@media(min-width:851px) and (max-width:1110px){#tvTime{display:none}.tv #tvBar button{padding:6px 8px}.tv.ticker .work{grid-template-columns:minmax(0,1fr) 365px}.tv.auctionTV #lastOffers{font-size:11px;left:7px;bottom:7px;padding:7px}.tv.auctionTV .place .mono,.tv.auctionTV .place .divide{display:none}}
+@media(min-width:851px) and (max-height:820px){.tv.ticker #tvPanel{gap:8px;padding:14px}.tv.auctionTV #tvSteps{padding:6px 0}.tv.ticker #tvText{min-height:4.5em;line-height:1.5;font-size:clamp(14px,1.2vw,17px)}.tv.ticker #tvHead{font-size:clamp(19px,1.9vw,26px)}.trow{min-height:clamp(30px,5vh,38px)}}
+@media(max-width:850px){
+.tv #tvBar{flex-wrap:wrap;justify-content:space-evenly;gap:4px}.tv #tvBar>.row{gap:5px}
+#program,.tv #tvBar button{font-size:12px;padding:5px 7px}
+.tv #tvBar .chip{display:none}
+.tv.ticker #tvPanel{padding:11px 14px;gap:6px}
+.tv.ticker #tvText{min-height:0;font-size:14px;line-height:1.45}
+.tv.ticker #tvHead{font-size:19px}
+.tv.ticker .view{height:clamp(215px,35dvh,430px)}.tv.ticker #tvSteps{font-size:13px;padding:5px 0}
+.tv.auctionTV #tvData{padding-top:6px}
+.trow{min-height:27px;padding:0 5px}.trow.th{min-height:22px}
+.tv .stack{margin:5px 0 0;height:7px}
+.auctionTV #lotLegend{font-size:11px;padding:7px 3px}.auctionTV #lotLegend b{display:none}
+.auctionTV #lotTime{font-size:11px;right:7px;top:7px;padding:5px}
+.auctionTV .place{font-size:11px;left:7px;top:7px;padding:5px 7px}
+.auctionTV .place .mono,.auctionTV .place .divide,.auctionTV #lastOffers{display:none}
+}
+@media(max-width:550px){
+.tv #tvBar{padding:4px 0 7px;margin-bottom:6px}
+.tv #tvBar button{padding:4px 6px;font-size:11px}
+.tv #tvBar .row:first-child{width:100%;justify-content:center}
+.tv .nav{gap:5px;min-height:0;padding:5px 0}.tv .navWrap{justify-content:center}
+.tv #tvBar>.row{gap:4px}.tv #tvPanel #tvPhase{font-size:12px}
+.tv.ticker #tvSteps .tbtitle{display:none}.tv.ticker #tvPanel{gap:4px}
+.tv.auctionTV #tvData{font-size:12px}.tv.ticker .work{gap:6px}
+}
+@media(max-width:350px) and (max-height:760px){.tv.ticker .view{height:210px}.tv.ticker #tvText{font-size:13px}.tv.ticker #tvSteps{padding:2px 0}.tv .trow{min-height:24px}.tv .trow.th{min-height:20px}.tv.ticker #tvPanel{padding:9px}.tv.ticker #tvHead{font-size:17px}.tv #tvBar button{padding:4px}.tv .trow>*:first-child small{margin-right:5px}}
+@media(min-width:851px) and (max-width:950px){.tv.auctionTV #lastOffers{display:none}}
+
+</style>
+</head>
+<body data-tv>
+<header><div class="nav">
+<div class="navWrap"><div class="brand"><svg viewBox="0 0 36 40"><path fill="#87f4c0" d="M18 0 35 9 18 18 1 9Z"/><path fill="#41c999" d="M1 11 17 19.5V38L1 29Z"/><path fill="#239779" d="M35 11 19 19.5V38L35 29Z"/><path fill="#124435" d="m1 20 5 2.6v-4l4 2v5l7 3.7V38L1 29Z"/><path fill="#13332e" d="m19 27 5-2.7v3l5-2.5v-5l6-3V29l-16 9Z"/><path fill="#37b997" d="m11 8 4-2 4 2-4 2zm9 4 4-2 3 1.5-4 2z"/></svg>ANCRAFT</div><i class="divide"></i><h1>領地模擬器</h1></div>
+<div class="controls"><div class="row time"><i data-i="sun"></i><b id="day"></b><span id="clock"></span></div>
+<button id="play" class="icon"></button><div class="seg" id="speeds"><button data-speed="1">1×</button><button data-speed="5">5×</button><button data-speed="20">20×</button></div>
+<button id="step"><i data-i="skip"></i>+1 天</button></div>
+<div class="row buttons"><button id="tvBtn" title="全自動循環播放"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="2" y="4" width="20" height="14" rx="2"/><path d="M8 21h8M10 8l5 3-5 3Z"/></svg>全自動</button><button id="demoBtn" title="循環演示四個情境" class="mint"><i data-i="loop"></i><span class="hideMd">情境演示</span></button><button id="reset" title="重置與切換情境"><i data-i="reset"></i><span class="hideMd">重置</span></button><button id="settings" title="模擬規則"><i data-i="settings"></i><span class="hideMd">規則</span></button></div>
+</div></header>
+<main><div class="spread panel" id="demoBar" hidden><div><b class="mint" id="demoTitle"></b><div id="demoMsg"></div></div><button id="exitDemo">返回手動</button></div><div id="tvBar"><div class="row"><span class="chip group"><i class="dot"></i>全自動巡迴</span><select id="program" aria-label="全自動播放模式"><option value="full">議價＋競標</option><option value="auction">只看競標</option><option value="classic">原版協商</option></select><b id="round"></b><span class="sub" id="tvTime"></span></div><div class="row"><button id="repeatRound" class="marketOnly" title="重播本輪">重播</button><button id="skipStage" class="marketOnly">看競標</button><button id="nextStage">下一步</button><button id="screen" title="切換全螢幕"><i data-i="focus"></i>全螢幕</button><button id="exitTV">返回手動</button></div><div id="progress"><i></i></div></div>
+<div class="work">
+<section class="panel mapBox"><div class="view"><canvas id="map" aria-label="青川平原，點擊空地選址，點自己的領地擴張，拖曳移動地圖"></canvas>
+<div id="lotTime"></div><div id="lastOffers"></div><div class="float place"><i class="mint" data-i="map"></i>青川平原<i class="divide"></i><span class="mono" id="coords"></span></div>
+<div class="north">N<svg viewBox="0 0 20 24"><path fill="white" d="M10 1 1 22 10 17 19 22Z"/><path fill="#91a5ac" d="M10 1V17L19 22Z"/></svg></div>
+<div class="float hint"><i data-i="pointer"></i>點空地選址<span class="extra"> · 點自己的領地擴張</span> · 拖曳平移</div>
+<div class="float tools"><button class="icon" id="out" title="縮小"><i data-i="minus"></i></button><span id="zoom"></span><button class="icon" id="in" title="放大"><i data-i="plus"></i></button><i class="divide"></i><button class="icon" id="focus" title="定位選區"><i data-i="focus"></i></button></div></div>
+<div id="lotLegend"></div><div class="legend"><span><i class="sw" style="--c:#59f5bd"></i>我的領地</span><span><i class="sw" style="--c:#b9a2ff;background:linear-gradient(125deg,#b9a2ff 33%,#ffb160 33% 66%,#77c8ff 66%);border:0"></i>其他玩家</span><span><i class="sw dash" style="--c:#fff"></i>預覽範圍</span><span><i class="sw hatch"></i>爭議區</span><span><i class="sw" style="--c:#7ce6ff"></i>來案</span><span><i class="sw" style="--c:#ffd16e"></i>授權區</span></div>
+</section>
+<section id="tvPanel" class="panel"><div id="tvPhase"></div><h2 id="tvHead"></h2><p id="tvText"></p><div id="tvSteps"></div><div id="tvData"></div></section><section class="panel planner">
+<div class="spread"><h2 class="row"><i data-i="layers" class="mint"></i>領地規劃</h2><button id="lab" class="minor">議價實驗</button><span class="group wallet" title="可用金幣"><i data-i="coin"></i><span id="balance"></span></span></div>
+<div class="seg tabs"><button data-mode="new">新建</button><button data-mode="expand">擴張</button><button data-mode="manage">協商<span id="count"></span></button></div>
+<button id="inbox" hidden></button><div id="picker"><select id="plot" aria-label="選擇發起領地"></select></div>
+<div id="radiusBox"><div class="spread"><b>領地半徑</b><div class="steppers"><button id="less" title="減少半徑"><i data-i="minus"></i></button><strong id="rVal"></strong><button id="more" title="增加半徑"><i data-i="plus"></i></button></div></div>
+<input id="radius" type="range" aria-label="領地半徑"><div class="spread scale"><span id="low"></span><span id="high"></span></div></div>
+<div id="stats" class="details section"></div><div id="warning"></div><div id="manage"></div>
+<div id="action" class="action"><div class="spread"><span class="sub">本次費用</span><b class="amount gold group"><i data-i="coin"></i><span id="cost"></span></b></div><button class="primary wide" id="buy"></button></div>
+</section></div>
+<section class="panel feed"><div class="spread feedtop"><div class="row"><i data-i="pulse" class="mint"></i><h2>模擬動態</h2><span class="online sub" id="status"></span></div><div class="group filters" id="filters"><button data-f="all" class="bare on">全部</button><button data-f="mine" class="bare">我的</button><button data-f="npc" class="bare">其他玩家</button><button data-f="deal" class="bare">協商</button></div></div><div id="logs" aria-live="polite"></div></section>
+</main>
+<dialog id="dialog"><div class="spread"><h2 id="title"></h2><button class="icon bare" id="close" aria-label="關閉"><i data-i="x"></i></button></div><div class="body" id="body"></div><div id="error"></div><div class="foot" id="foot"></div></dialog><div id="toast" hidden></div>
+<script>
+'use strict';
+const $=id=>document.getElementById(id), all=s=>[...document.querySelectorAll(s)], fmt=n=>n.toLocaleString('en-US'), clamp=(a,l,h)=>Math.max(l,Math.min(h,a));
+const paths={loop:'M3 12a7 7 0 0 1 7-7h10m-4-4 4 4-4 4M21 12a7 7 0 0 1-7 7H4m4-4-4 4 4 4',sun:'M17 12a5 5 0 1 1-10 0 5 5 0 1 1 10 0M12 1v3m0 16v3M1 12h3m16 0h3M4 4l2 2m12 12 2 2M4 20l2-2M18 6l2-2',skip:'M5 5l10 7-10 7ZM19 5v14',reset:'M3 11a9 9 0 1 1 2 7M3 4v7h7',settings:'M3 7h6m4 0h8M3 17h12m4 0h2M13 7a2 2 0 1 1-4 0 2 2 0 1 1 4 0M19 17a2 2 0 1 1-4 0 2 2 0 1 1 4 0',pointer:'M4 3l16 8-7 2-2 7zM14 14l6 6',map:'M3 5l6-2 6 3 6-2v15l-6 2-6-3-6 2ZM9 3v15m6-12v15',plus:'M5 12h14M12 5v14',minus:'M5 12h14',focus:'M8 4H4v4m12-4h4v4M4 16v4h4m8 0h4v-4M15 12a3 3 0 1 1-6 0 3 3 0 1 1 6 0',layers:'M2 7l10-5 10 5-10 5zM2 12l10 5 10-5M2 17l10 5 10-5',coin:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M12 7l4 5-4 5-4-5Z',pulse:'M2 12h5l3-9 4 18 3-9h5',x:'M5 5l14 14M5 19 19 5',warn:'M12 3 2 21h20ZM12 10v4m0 3v.2',check:'M4 12l5 5L20 6',play:'M7 4l12 8-12 8Z',pause:'M8 5v14M16 5v14',arrow:'M4 12h16m-6-6 6 6-6 6'};
+function icon(k){return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="'+(k==='pause'?3.5:1.8)+'" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+paths[k]+'"/></svg>'}
+all('[data-i]').forEach(el=>el.outerHTML='<span class="group '+el.className+'">'+icon(el.dataset.i)+'</span>');
+</script>
+<script>
+// A reproducible local simulation. World coordinates are inclusive integer X,Z columns.
+// Optional prices are integer coins per X,Z column. A hold is removed from
+// spendable balance immediately and consumed only by a successful settlement.
+const optionalRules={
+ bargaining:['雙向議價',false,{true:'開啟',false:'關閉'}],
+ offline_auction:['離線競標與自動授權',false,{true:'開啟',false:'關閉'}],
+ opening_price:['預設報價（每格）',3,1,10000],
+ ask_price:['模擬領主底價（每格）',5,1,10000],
+ offline_days:['競標離線門檻（天）',14,1,365],
+ auction_hours:['最低投標時間（小時）',48,1,720],
+ floor_price:['競標底價（每格）',1,1,10000],
+ rival_count:['模擬競標者人數',2,0,3]
+};
+const cash=x=>fmt(x)+' 枚';
+const priced=n=>n.trait==='away'?rules.offline_auction||rules.bargaining:rules.bargaining;
+const validPrice=x=>Number.isSafeInteger(x)&&x>=1&&x<=10000;
+const holdTotal=()=>cases.reduce((s,c)=>s+(c.hold||0),0);
+const leftHours=t=>Math.max(0,Math.ceil(t-hour-1e-8));
+function hold(c,price,qty=c.rect.n){
+ const cost=price*qty,available=balance+(c.hold||0);
+ if(!validPrice(price)||!Number.isSafeInteger(qty)||qty<1||qty>c.rect.n||available<cost)return false;
+ balance=available-cost;c.hold=cost;c.price=price;c.qty=qty;
+ return true
+}
+function release(c){
+ if(!c.hold)return;
+ balance+=c.hold;log('deal','退回 '+c.n.name+' 案的預留款 '+cash(c.hold)+'。');c.hold=0
+}
+function grant(c){
+ if(c.state==='shared')return;
+ if(c.hold){c.paid=c.hold;c.n.money+=c.paid;c.hold=0;log('deal','支付 '+c.n.name+' '+cash(c.paid)+'，每格 '+c.price+' 枚。')}
+ c.state='shared'
+}
+function priceStep(c,v){
+ if(!hold(c,v))return false;
+ if(v>=rules.ask_price){
+  grant(c);log('deal',c.n.name+' 已接受出價，'+c.rect.n+' 格互相授權。')
+ }else{
+  c.state='counter';c.ask=rules.ask_price;log('deal',c.n.name+' 回價每格 '+c.ask+' 枚，等待你決定。')
+ }
+ return true
+}
+function reserveIncoming(i,price){
+ if(!validPrice(price))return false;
+ const need=price*i.rect.n,available=i.n.money+(i.deposit||0);
+ if(need>available)return false;
+ i.n.money=available-need;i.deposit=need;i.price=price;
+ return true
+}
+function incomingCounter(i){
+ if(i.state!=='pending')return;
+ priceModal('向 '+i.n.name+' 還價',i.price+1,i.rect.n,'目前對方出價每格 '+i.price+' 枚。對方若接受，仍按原公告時間生效。',v=>negotiateIncoming(i,v))
+}
+function negotiateIncoming(i,v){
+  if(i.state!=='pending'||!validPrice(v))return false;
+  i.asked=v;
+  const cap=Math.min(Math.max(rules.opening_price,rules.ask_price+(i.n.i===0?1:0)),Math.floor((i.n.money+i.deposit)/i.rect.n));
+  if(v<=cap&&reserveIncoming(i,v)){
+   log('deal',i.n.name+' 接受每格 '+v+' 枚的還價。');respond(i,true)
+  }else{
+   reserveIncoming(i,cap);log('deal',i.n.name+' 未接受每格 '+v+' 枚，回價 '+i.price+' 枚。');render()
+  }
+  return true
+}
+function priceModal(title,v,qty,note,action,canResize=false,limit=qty){
+ const input='<label>每格出價（枚）<input id="unitPrice" type="number" min="1" max="10000" step="1" value="'+Math.min(10000,v)+'"></label>';
+ modal(title,'<p>'+note+'</p>'+input+(canResize?'<label>申請格數<input id="bidQty" type="number" min="1" max="'+limit+'" value="'+qty+'"></label>':'')+'<div id="quoteTotal" class="gold"></div>','送出',()=>{
+  const price=+$('unitPrice').value,n=canResize?+$('bidQty').value:qty;
+  if(!validPrice(price)||!Number.isSafeInteger(n)||n<1||n>limit){$('error').textContent='請輸入每格 1 到 10,000 枚及有效的整數格數。';return false}
+  if(!action(price,n)){$('error').textContent='餘額不足或未達底價，請調整出價。';return false}
+  render();return true
+ });
+ const refresh=()=>{const n=canResize?+$('bidQty').value:qty;$('quoteTotal').textContent=n+' 格合計 '+cash(n*+$('unitPrice').value)};
+ $('unitPrice').oninput=refresh;if(canResize)$('bidQty').oninput=refresh;refresh()
+}
+// A separate, fixed-quantity sales book per disjoint patch. Simulated rival
+// accounts are dedicated to this round and bid only what their wallets cover.
+function openBook(c){
+ const total=c.rect.n;
+ c.state='auction';c.closes=Math.max(c.n.since+rules.offline_days*24,c.due+rules.auction_hours);
+ c.book=[{mine:true,name:'我',price:c.price,qty:c.qty,at:c.at,color:'#ffd16e'}];
+ const rivals=[['Rin',6,.40,'#a38cff'],['Yuki',3,.45,'#6cc7ff'],['Nao',2,.36,'#ff9b74']];
+ for(let j=0;j<rules.rival_count;j++){
+  const [name,price,fraction,color]=rivals[j];
+  const qty=Math.min(Math.ceil(total*fraction),Math.floor(rules.npc_coins/Math.max(price,rules.price_per_cell)));
+  if(qty>0&&price>=rules.floor_price&&rules.min_hold_days<=45+j)c.book.push({name,price,qty,at:hour+j*.001,color,wallet:rules.npc_coins})
+ }
+ log('deal',c.n.name+' 未回覆，開放 '+total+' 格競標。離線門檻及投標期都滿足後才會結算。')
+}
+function ranked(c){
+ let remaining=c.rect.n;
+ return c.book.slice().sort((a,b)=>b.price-a.price||a.at-b.at).map(b=>{
+  let win=b.price>=rules.floor_price?Math.min(b.qty,remaining):0;
+  const entry={...b,win,from:c.rect.n-remaining,paid:win*b.price};remaining-=win;
+  return entry
+ })
+}
+function settle(c){
+ if(c.state!=='auction'||hour+1e-8<c.closes||c.n.online||c.n.trait!=='away')return;
+ const results=ranked(c),mine=results.find(b=>b.mine);
+ const total=results.reduce((s,b)=>s+b.paid,0);
+ c.receipt={results,total,won:mine?.win||0,paid:mine?.paid||0,refund:c.hold-(mine?.paid||0)};
+ balance+=c.receipt.refund;c.hold=0;c.n.money+=total;
+ for(const b of results)if(!b.mine)b.wallet-=b.paid;
+ c.state='settled';
+ log('deal','競標結束，'+(total?'系統代 '+c.n.name+' 同意得標格的建造授權，':'無人得標，未開放授權。')+'原主收到 '+cash(total)+'。你取得 '+c.receipt.won+' 格，付款 '+cash(c.receipt.paid)+'，退回 '+cash(c.receipt.refund)+'。')
+}
+function allocation(c,g){
+ const r=c.rect;
+ for(const bid of c.receipt.results){
+  if(!bid.win)continue;
+  let cur=bid.from,count=bid.win;
+  while(count){
+   const row=Math.floor(cur/r.w),col=cur%r.w,n=Math.min(count,r.w-col);
+   g.fillStyle=bid.color+'d9';g.fillRect(X(r.x+col-.5),Y(r.z+row-.5),n*unit,unit);
+   g.strokeStyle='#17232a59';g.lineWidth=.75;g.strokeRect(X(r.x+col-.5),Y(r.z+row-.5),n*unit,unit);
+   count-=n;cur+=n
+  }
+ }
+}
+function bookView(c){
+ const done=!!c.receipt, entries=done?c.receipt.results:ranked(c),r=c.receipt;
+ return '<div class="book"><div class="spread"><strong>'+(done?'分配結果':'即時順位')+'</strong><small>'+(done?'原主收到 '+cash(r.total):'剩 '+leftHours(c.closes)+' 小時')+'</small></div><div class="bookrow sub"><span>投標者</span><span>每格</span><span>申請</span><span>'+(done?'獲配':'預計')+'</span></div>'+
+ entries.map(b=>'<div class="bookrow"><b style="color:'+b.color+'">● '+b.name+'</b><span>'+fmt(b.price)+'</span><span>'+b.qty+'</span><b>'+b.win+'</b></div>').join('')+
+ '<div class="stack">'+entries.map(b=>'<i style="width:'+100*b.win/c.rect.n+'%;background:'+b.color+'"></i>').join('')+'</div><small>未分配 '+(c.rect.n-entries.reduce((s,b)=>s+b.win,0))+' 格仍受保護</small>'+
+ (done?'<p class="gold">你取得 '+r.won+' 格，支付 '+cash(r.paid)+'，退回 '+cash(r.refund)+'。</p>':'<p>每格底價 '+rules.floor_price+' 枚，同價先到先得。依各自的出價收費。</p>')+'</div>'
+}
+function marketButtons(c){
+ const j=cases.indexOf(c),btn=(a,t)=>'<button class="minor" data-fin="'+a+'" data-out="'+j+'">'+t+'</button>';
+ let html='';
+ if(c.hold)html+='<p class="gold">每格 '+c.price+' 枚 · 預留 '+cash(c.hold)+'</p>';
+ if(c.state==='counter')html+='<p>對方回價每格 '+c.ask+' 枚，共 '+cash(c.ask*c.rect.n)+'。</p>'+btn('agree','接受回價')+btn('change','再出價');
+ if(c.state==='shared'&&c.paid)html+='<p>已支付 '+cash(c.paid)+' 給 '+c.n.name+'。</p>';
+ if(c.book)html+=bookView(c);
+ if(c.state==='auction')html+=btn('bid','改價或格數')+(c.hold?btn('drop','撤標'):'')+btn('return','模擬原主回歸');
+ if(c.state==='wait'&&priced(c.n))html+='<p>發起時將確認每格出價。</p>';
+ return html
+}
+function changeBid(c,price,qty){
+ if(c.state!=='auction'||hour>=c.closes||price<rules.floor_price||!hold(c,price,qty))return false;
+ c.book=c.book.filter(b=>!b.mine);c.book.push({mine:true,name:'我',price,qty,at:hour+.01,color:'#ffd16e'});
+ log('deal','改標為每格 '+price+' 枚，申請 '+qty+' 格。');return true
+}
+function financeAction(c,a){
+ if(c.state==='counter'){
+  if(a==='agree'){if(!priceStep(c,c.ask))toast('金幣不足，仍保留原報價。')}
+  if(a==='change')priceModal('再出價',c.price,c.rect.n,'對方目前要求每格 '+c.ask+' 枚。更改出價會取代原有預留款。',v=>priceStep(c,v))
+ }
+ if(c.state==='auction'){
+  if(a==='bid')priceModal('調整競標',Math.max(c.price,rules.floor_price),c.qty,'每格至少 '+rules.floor_price+' 枚，最多 '+c.rect.n+' 格。更改後以新時間排名。',(v,n)=>changeBid(c,v,n),true,c.rect.n);
+  if(a==='drop'){release(c);c.book=c.book.filter(b=>!b.mine);log('deal','已撤標，其他投標者繼續競標。')}
+  if(a==='return'){
+   c.n.online=true;c.n.trait='kind';
+   for(const x of cases.filter(x=>x.n===c.n&&['auction','frozen','notice'].includes(x.state))){
+    if(x.state==='auction')delete x.book;
+    if(!x.hold){x.state='closed';continue}
+    if(x.qty!==x.rect.n){
+     // A partial bid cannot authorize payment for the full original request.
+     release(x);x.state='wait';x.ready=true;
+     log('deal','部分投標已取消並退款。若要協商完整範圍，請重新確認。');continue
+    }
+    if(!rules.bargaining)release(x);
+    if(x.state!=='notice'){x.state='reply';x.due=hour+6}
+   }
+   log('deal',c.n.name+' 已回歸，取消未決競標，改由本人決定。')
+  }
+ }
+ render()
+}
+function checkout(q){
+ const items=q.overlap.filter(o=>o.rect.n>o.prev&&priced(o.n));
+ if(!items.length)return '';
+ return '<div class="quote"><h3>協商報價</h3>'+items.map(o=>'<label>'+o.n.name+' · '+(o.rect.n-o.prev)+' 格，每格<input type="number" data-price="'+o.n.i+'" min="1" max="10000" value="'+(o.n.trait==='away'&&rules.offline_auction?Math.max(rules.floor_price,rules.opening_price):rules.opening_price)+'"></label>').join('')+'<small>發起時預留款項，否決或撤回時退還。離線競標只收實際獲配的格數。</small><p id="quoteSum"></p></div>'
+}
+function buyPrices(q,submit){
+ const prices={};let total=0,err='';
+ for(const e of all('[data-price]')){
+  const o=q.overlap.find(o=>o.n.i===+e.dataset.price),v=+e.value;
+  if(!validPrice(v))err='每格請輸入 1 到 10,000 的整數。';
+  else if(o.n.trait==='away'&&rules.offline_auction&&v<rules.floor_price)err='出價不得低於每格 '+rules.floor_price+' 枚。';
+  prices[o.n.i]=v;total+=v*(o.rect.n-o.prev)
+ }
+ const immediate=(q.p?age(q.p):0)>=rules.min_hold_days||rules.early_mode==='veto';
+ if(immediate&&q.price+total>balance)err='預留款加購地費超過可用餘額。';
+ if($('quoteSum'))$('quoteSum').textContent=immediate?'另預留 '+cash(total)+'，可用餘額 '+cash(balance-q.price-total)+'。':'預估報價 '+cash(total)+'，達到持有門檻後再確認。';
+ $('error').textContent=err;if(err)return false;
+ if(submit)commit(prices);
+ return true
+}
+function lab(){
+ modal('議價與離線競標','<p>這兩項功能預設關閉。可在「規則」分別設定並匯出 YAML。下列試玩會重新開局，使用示範參數。</p><div class="scenario"><button data-lab="normal">我向 Mika 出價<small>每格先報 3 枚。公告後試著接受、還價或撤回。</small></button><button data-lab="invite">鄰居向我出價<small>由你決定報價，對方會接受或提出新的價格。</small></button><button data-lab="away">離線競標 · 51 格<small>已滿離線門檻。試改每格價格和格數，再按「+1 天」看結果。</small></button><button data-lab="off">還原原始玩法<small>回到預設參數，關閉議價與競標。</small></button></div><p>高單價優先，同價先投先得。原主收款，得標者只取得分配範圍內的建造權。未分配的土地維持保護。</p>');
+ all('[data-lab]').forEach(e=>e.onclick=()=>{
+  const k=e.dataset.lab;rules=Object.fromEntries(Object.entries(schema).map(([key,v])=>[key,v[1]]));
+  if(k!=='off'){rules.bargaining=true;rules.incoming_enabled=k==='invite';rules.npc_growth=false}
+  if(k==='away'){rules.offline_auction=true;rules.offline_days=4;rules.auction_hours=24;rules.notice_days=0}
+  dlg.close();start(k==='off'?'normal':k);
+  if(k==='away'){commit();playing=false;render();log('sys','試玩已暫停。可改價後按「+1 天」結算，也能模擬原主回歸。')}
+  if(k==='normal')$('buy').click()
+ })
+}
+
+const schema={
+  ...optionalRules,
+  starting_coins:['起始金幣',5000,0,10000000],
+  price_per_cell:['每格價格',2,0,10000],
+  max_radius:['半徑上限',24,6,35],
+  min_hold_days:['發起領地持有天數',5,0,365],
+  early_mode:['未達門檻','strict',{strict:'禁止發起',veto:'允許發起，老領主可否決'}],
+  conflict_mode:['遇到衝突','partial',{partial:'先取得無爭議區',block:'整筆停止'}],
+  notice_days:['公告期（天）',2,0,90],
+  caretaker_days:['離線代管門檻（天）',14,1,365],
+  allow_caretaker:['允許有限代管',true,{true:'開啟',false:'關閉'}],
+  npc_interval_hours:['鄰居行動間隔（小時）',12,1,240],
+  incoming_enabled:['接收鄰居提案',true,{true:'開啟',false:'關閉'}],
+  incoming_gap_hours:['來案最小間隔（小時）',12,1,720],
+  npc_coins:['每位鄰居起始金幣',5000,0,10000000],
+  npc_growth:['鄰居自主擴地',true,{true:'開啟',false:'關閉'}],
+  seconds_per_day:['1× 每天秒數',24,1,600]
+};
+let rules=Object.fromEntries(Object.entries(schema).map(([k,v])=>[k,v[1]]));
+let inbox=[],nextInvite=0,watch=null;let demo=null;let hour=0, playing=true,speed=1, mode, plots,npcs,cases,logs,filter='all',balance,selected,radius,center,scene,nextNPC,seed,alarm;
+const mint='#64ffca', W=61,H=40,canvas=$('map'),ctx=canvas.getContext('2d');
+let cam={x:0,z:0,zoom:1},cw,ch,unit,hover=null,drag=null,dirty=true;
+function rand(){seed=(1664525*seed+1013904223)>>>0;return seed/4294967296}
+function box(x,z,r){return {x,z,r}}
+function contains(b,x,z){return Math.abs(x-b.x)<=b.r&&Math.abs(z-b.z)<=b.r}
+function hit(a,b){return Math.abs(a.x-b.x)<=a.r+b.r&&Math.abs(a.z-b.z)<=a.r+b.r}
+function intersection(a,b){
+ let x=Math.max(a.x-a.r,b.x-b.r),z=Math.max(a.z-a.r,b.z-b.r),w=Math.min(a.x+a.r,b.x+b.r)-x+1,h=Math.min(a.z+a.r,b.z+b.r)-z+1;
+ return {x,z,w,h,n:w*h}
+}
+const area=r=>(2*r+1)**2, current=()=>plots.find(p=>p.id===selected),age=p=>Math.floor((hour-p.born+1e-8)/24),time=h=>'第 '+(1+Math.floor(h/24))+' 天',pad=n=>String(n).padStart(2,'0'),hh=h=>pad(Math.floor(h)%24)+':'+pad(Math.floor((h%1)*60));
+let feedQueued=false;
+function log(kind,msg){
+ logs.unshift({kind,msg,t:hour});if(logs.length>180)logs.pop();
+ if(!feedQueued){feedQueued=true;requestAnimationFrame(()=>{feedQueued=false;feed()})}
+}
+function feed(){
+ const list=logs.filter(l=>filter==='all'||l.kind===filter), el=$('logs'),pos=el.scrollTop;
+ el.innerHTML=list.map(l=>'<div class="logrow"><time>D'+pad(1+Math.floor(l.t/24))+' '+hh(l.t)+'</time><span class="tag '+l.kind+'">'+({mine:'我的',npc:'鄰居',deal:'協商',sys:'系統'})[l.kind]+'</span><span>'+l.msg+'</span></div>').join('')||'<div class="logrow sub">這個分類還沒有動態。</div>';el.scrollTop=pos
+}
+function toast(s){clearTimeout(alarm);$('toast').innerText=s;$('toast').hidden=false;alarm=setTimeout(()=>$('toast').hidden=true,3200)}
+function start(s){
+ inbox=[];watch=null;scene=s;hour=8;nextInvite=hour+rules.incoming_gap_hours;nextNPC=hour+rules.npc_interval_hours;speed=1;playing=true;seed=808;logs=[];cases=[];balance=rules.starting_coins;selected=1;
+ plots=s==='empty'?[]:[{...box(0,0,5),born:hour-24*(s==='veto'?1:7),id:1}];
+ npcs=[
+ {...box(18,-1,8),name:'Mika',col:'#ffb160',trait:s==='away'?'away':s==='veto'?'firm':'kind',born:-24*36},
+ {...box(-24,-10,7),name:'Kuro',col:'#c19aff',trait:'firm',born:-24*22},
+ {...box(-21,14,7),name:'Sora',col:'#77c8ff',trait:'away',born:-24*51}];
+ npcs.forEach((n,i)=>{n.money=rules.npc_coins;n.since=hour-24*4;n.i=i;n.online=n.trait!=='away'});
+ cam={x:0,z:0,zoom:1};hover=null;center=box(0,0,0);mode=plots.length?'expand':'new';radius=Math.min(rules.max_radius,plots.length?12:6);
+ setFilter('all');log('sys','青川平原已載入，1× 速度下每 '+rules.seconds_per_day+' 秒經過 1 天。');
+ log('npc','Mika、Kuro、Sora 已進駐。'+(s==='away'?'Mika 已離線 4 天。':'Sora 已離線 4 天。'));
+ log('mine',plots.length?'領地 #01 已持有 '+age(plots[0])+' 天。調整半徑，預覽四周可以擴張的範圍。':'點擊地圖選擇第一塊領地的中心。');
+ $('toast').hidden=true;
+ if(s==='invite'){
+   if(propose()){showRequest(inbox[0]);return}
+   log('sys','目前的規則或鄰居餘額不允許來案，請檢查規則。')
+ }
+ render();clock()
+}
+function plan(){
+ const p=mode==='new'?null:current(),b=box(p?p.x:center.x,p?p.z:center.z,radius),old=p?area(p.r):0;
+ const overlap=npcs.filter(n=>hit(b,n)).map(n=>({n,rect:intersection(b,n),prev:p&&hit(p,n)?intersection(p,n).n:0}));
+ const size=area(radius),blocked=overlap.reduce((s,o)=>s+o.rect.n,0),delta=blocked-overlap.reduce((s,o)=>s+o.prev,0),free=size-old-delta,price=free*rules.price_per_cell,full=(size-old)*rules.price_per_cell;
+ let err='';
+ if(p&&p.r>=rules.max_radius)err='已達半徑上限。';
+ else if(Math.abs(b.x)+radius>W||Math.abs(b.z)+radius>H)err='超出地圖邊界，請縮小半徑或移動中心。';
+ else if(plots.some(v=>v!==p&&hit(b,v)))err='不能覆蓋自己的其他領地，請調整選區。';
+ else if(!p&&npcs.some(n=>contains(n,b.x,b.z)))err='中心落在鄰居領地內，請點選空地。';
+ else if(delta&&rules.conflict_mode==='block')err='規則禁止部分擴張，請避開重疊範圍。';
+ else if(free<=0)err='範圍內沒有可購買的新土地。';
+ else if(balance<full)err='金幣不足，需具備完整新增範圍的購買力（'+fmt(full)+' 枚）。';
+ return {p,b,overlap,size,blocked,delta,free,price,full,err}
+}
+const stateName={counter:'對方回價',auction:'投標中',settled:'已分配',wait:'等待發起',notice:'公告中',reply:'等待回覆',frozen:'離線保護',shared:'互相授權',denied:'已否決',care:'有限代管',closed:'已撤回'};
+const active=c=>['notice','reply','frozen','counter','auction'].includes(c.state);
+function eligible(c){return age(c.p)>=rules.min_hold_days||rules.early_mode==='veto'}
+function initiate(c){
+ if(c.state!=='wait'||!eligible(c))return;
+ if(balance<c.rect.n*rules.price_per_cell){toast('可用金幣不足以購買爭議範圍');return}
+ if(priced(c.n)&&!hold(c,c.price||rules.opening_price)){toast('金幣不足，尚未送出提案。');return}
+ c.at=hour;c.early=age(c.p)<rules.min_hold_days;c.state='notice';c.due=hour+rules.notice_days*24;
+ log('deal','#'+pad(c.p.id)+' 向 '+c.n.name+' 發起協商，'+c.rect.n+' 格進入公告期。');resolve(c)
+}
+function resolve(c){
+ const n=c.n;
+ if(c.state==='notice'&&hour+1e-8>=c.due){c.state=n.trait==='away'?'frozen':'reply';if(c.state==='reply')c.due+=6;
+ log('deal',n.name+(c.state==='frozen'?' 長期離線，爭議區維持保護。':' 已收到互相授權提案。'))}
+ if(c.state==='reply'&&hour+1e-8>=c.due){
+ if(!n.online){n.online=true;log('npc',n.name+' 上線處理協商。')}
+ const deny=n.trait==='firm'||(c.early&&n.born<c.p.born);
+ if(!deny&&rules.bargaining){priceStep(c,c.price);return}
+ if(deny)release(c);
+ c.state=deny?'denied':'shared';log('deal',n.name+(deny?(c.early&&n.born<c.p.born?' 行使老領主否決權。':' 拒絕互相授權，原地權維持。'):' 同意互相授權，雙方可在 '+c.rect.n+' 格內建造。'))}
+ if(c.state==='frozen'&&rules.offline_auction)openBook(c);
+ if(c.state==='auction'){settle(c);return}
+ if(c.state==='frozen'&&!rules.offline_auction&&c.hold)release(c);
+ if(c.state==='frozen'&&rules.allow_caretaker&&hour-n.since+1e-8>=rules.caretaker_days*24){
+ c.state='care';log('deal',n.name+' 離線達門檻，僅開放 '+c.rect.n+' 格修繕權。')}
+}
+function commit(prices={}){
+ const q=plan();if(q.err)return;
+ let p=q.p;if(!p){p={...q.b,id:plots.length+1,born:hour};plots.push(p)}else p.r=q.b.r;
+ selected=p.id;balance-=q.price;
+ log('mine',(q.p?'擴張':'建立')+'領地 #'+pad(p.id)+'，新增 '+fmt(q.free)+' 格，支付 '+fmt(q.price)+' 枚金幣。');
+ for(let {n,rect} of q.overlap){
+ let existing=cases.find(c=>c.p===p&&c.n===n);
+ if(existing&&existing.rect.n===rect.n)continue;
+ // Once a dispute exists its exact footprint is retained. New strips are separate cases.
+ let remaining=[rect];
+ for(let c of cases.filter(c=>c.p===p&&c.n===n)){
+ remaining=remaining.flatMap(r=>subtract(r,c.rect))}
+ for(let r of remaining){let c={p,n,rect:r,state:'wait'};
+ if(priced(n))c.price=prices[n.i]||(n.trait==='away'&&rules.offline_auction?Math.max(rules.floor_price,rules.opening_price):rules.opening_price);cases.push(c);
+ if(eligible(c))initiate(c);else log('deal',n.name+' 的 '+r.n+' 格保持凍結，持有滿 '+rules.min_hold_days+' 天後可發起協商。')}
+ }
+ mode='manage';render();toast('已取得 '+q.free+' 格'+(q.delta?'，另外 '+q.delta+' 格維持原主地權。':'。'))
+}
+function subtract(a,b){
+ let x=Math.max(a.x,b.x),z=Math.max(a.z,b.z),X=Math.min(a.x+a.w,b.x+b.w),Z=Math.min(a.z+a.h,b.z+b.h);
+ if(x>=X||z>=Z)return [a];
+ return [[a.x,a.z,a.w,z-a.z],[a.x,Z,a.w,a.z+a.h-Z],[a.x,z,x-a.x,Z-z],[X,z,a.x+a.w-X,Z-z]].filter(v=>v[2]>0&&v[3]>0).map(([x,z,w,h])=>({x,z,w,h,n:w*h}))
+}
+// Incoming requests grant use of owned columns. They never enter the purchase ledger.
+function propose(preferred=null){
+ if(!rules.incoming_enabled||inbox.some(i=>i.state==='pending'))return false;
+ for(const n of preferred?[preferred]:npcs){
+  if(!n.online||n.trait==='away'||(age(n)<rules.min_hold_days&&rules.early_mode==='strict'))continue;
+  for(const p of plots){
+   if(inbox.some(i=>i.p===p&&i.n===n))continue;
+   const d=Math.max(Math.abs(p.x-n.x),Math.abs(p.z-n.z))-p.r;
+   // Take the nearest available strip within a plausible square expansion.
+   const target=box(n.x,n.z,Math.min(rules.max_radius,Math.max(n.r,d)+2));
+   if(!hit(target,p)||target.r<=n.r||target.r+Math.abs(n.x)>W||target.r+Math.abs(n.z)>H)continue;
+   if((area(target.r)-area(n.r))*rules.price_per_cell>n.money)continue;
+   let parts=[intersection(p,target)];
+   for(const cut of [...cases,...inbox].filter(i=>i.p===p))parts=parts.flatMap(r=>subtract(r,cut.rect));
+   const rect=parts.sort((a,b)=>b.n-a.n)[0];
+   if(!rect)continue;
+   const i={p,n,rect,state:'pending',at:hour,due:hour+rules.notice_days*24};
+   if(rules.bargaining&&!reserveIncoming(i,rules.opening_price))continue;
+   inbox.push(i);nextInvite=hour+rules.incoming_gap_hours;
+   log('deal',n.name+' 向你提出共建申請，希望使用領地 #'+pad(p.id)+' 內的 '+rect.n+' 格。');
+   if(!demo)toast(n.name+' 想和你共建，請查看協商提案。');
+   return true
+  }
+ }
+ return false
+}
+function showRequest(i){
+ if(!i)return;
+ selected=i.p.id;mode='manage';watch=i;
+ const x=i.rect.x+(i.rect.w-1)/2,z=i.rect.z+(i.rect.h-1)/2;
+ cam.zoom=clamp(Math.min(46/(Math.abs(i.n.x-x)+12),32/(Math.abs(i.n.z-z)+12)),.85,1.65);
+ locate({x:(x+i.n.x)/2,z:(z+i.n.z)/2});render();
+ const e=$('manage').querySelector('[data-id="'+inbox.indexOf(i)+'"]');
+ if(e)$('manage').scrollTop=Math.max(0,e.getBoundingClientRect().top-$('manage').getBoundingClientRect().top+$('manage').scrollTop-6);
+ if(!demo&&innerWidth<=850)document.querySelector('.view').scrollIntoView({block:'start',behavior:'smooth'})
+}
+function activate(i){
+ if(i.state!=='approved')return;
+ if(i.deposit){i.paid=i.deposit;balance+=i.deposit;i.deposit=0;log('deal','收到 '+i.n.name+' 的共建款 '+cash(i.paid)+'。')}
+ i.state='shared';log('deal',i.n.name+' 的共建授權生效，'+i.rect.n+' 格仍屬於你。')
+}
+function respond(i,yes){
+ if(!i||i.state!=='pending')return;
+ if(!yes&&i.deposit){i.n.money+=i.deposit;i.deposit=0}
+ i.state=yes?'approved':'denied';
+ log('deal','你已'+(yes?'同意':'否決')+' '+i.n.name+' 的 '+i.rect.n+' 格共建提案。');
+ if(yes&&hour+1e-8>=i.due)activate(i);
+ nextInvite=Math.max(nextInvite,hour+rules.incoming_gap_hours);
+ render()
+}
+function inviteCard(i){
+ const j=inbox.indexOf(i),left=Math.max(0,Math.ceil(i.due-hour-1e-8)),r=i.rect;
+ const label={pending:'待你回覆',approved:'已同意 · 公告中',denied:'已否決',shared:'共建生效'}[i.state];
+ const hint={pending:'想在你的領地建造。'+(left?'同意後還需公告 '+left+' 小時。':'同意後立即生效。')+'地權保留，無需付費。',approved:'再過 '+left+' 小時才開放建造，地權保留。',denied:'對方沒有取得建造權，你的地權不變。',shared:'僅允許在金色範圍建造，地權仍屬於你。'}[i.state];
+ return '<div class="case incoming '+(watch===i?'chosen':'')+'" data-id="'+j+'"><div class="spread"><b>來案 · '+i.n.name+' → 我</b><span class="chip">'+label+'</span></div><p>'+r.w+' × '+r.h+' 格，共 '+r.n+' 格。'+hint+'</p>'+(i.price?'<p class="bidtext">'+(i.asked?'你還價 '+i.asked+' 枚。':'')+(i.state==='shared'?'已收款':i.state==='denied'?'已退回':'對方出價')+' 每格 '+i.price+' 枚，共 '+cash(i.price*r.n)+'。</p>':'')+'<div class="row"><button class="minor bare" data-spot="'+j+'">'+icon('focus')+'定位</button>'+(i.state==='pending'&&i.price?'<button class="minor" data-counter="'+j+'">還價</button>':'')+(i.state==='pending'?'<button class="minor red" data-answer="no" data-item="'+j+'">否決</button><button class="minor primary" data-answer="yes" data-item="'+j+'">同意</button>':'')+'</div></div>'
+}
+
+function npcAct(){
+ let n=npcs[Math.floor(rand()*3)];
+ if(n.trait==='away')n=npcs[1];
+ const tryGrow=n.online&&rules.npc_growth&&rand()<.55&&n.r<13;
+ if(tryGrow){
+ const test=box(n.x,n.z,n.r+1);
+ if(plots.some(p=>hit(p,test))||npcs.some(o=>o!==n&&hit(o,test))){log('npc',n.name+' 嘗試擴地，遇到既有範圍後停止。');return}
+ const cost=(area(n.r+1)-area(n.r))*rules.price_per_cell;
+ if(n.money<cost||n.r>=rules.max_radius)return;
+ n.money-=cost;n.r++;log('npc',n.name+' 將領地半徑擴大至 '+n.r+' 格。');return
+ }
+ n.online=!n.online;
+ log('npc',n.name+(n.online?' 上線巡視領地。':' 暫時離線，仍會在公告後回覆。'))
+}
+function advance(dt){
+ const end=hour+dt, before=Math.floor(hour);
+ // Step over every intervening hour even at the highest speed.
+ while(Math.floor(hour)<Math.floor(end)){
+ hour=Math.floor(hour)+1;
+ if(!demo && rules.incoming_enabled && hour>=nextInvite){
+    if(!propose())nextInvite=hour+rules.incoming_gap_hours
+ }
+ if(hour>=nextNPC){npcAct();nextNPC+=rules.npc_interval_hours}
+ for(let c of cases){if(c.state==='wait'&&age(c.p)>=rules.min_hold_days&&!c.ready){c.ready=true;log('deal','#'+pad(c.p.id)+' 已符合持有門檻，可在協商分頁發起。')}resolve(c)}
+ }
+ hour=end;
+ let changed=false;
+ for(const i of inbox)if(i.state==='approved'&&hour+1e-8>=i.due){activate(i);changed=true}
+ for(let c of cases){
+  if(c.state==='auction'&&hour+1e-8>=c.closes){settle(c);changed=true}
+  if((c.state==='notice'||c.state==='reply')&&hour+1e-8>=c.due){resolve(c);changed=true}
+  if(c.state==='wait'&&!c.ready&&age(c.p)>=rules.min_hold_days){c.ready=true;log('deal','#'+pad(c.p.id)+' 已符合持有門檻，可在協商分頁發起。');changed=true}
+ }
+ if(mode!=='new'&&Math.floor((end-dt-current().born+1e-8)/24)!==age(current()))changed=true;
+ if(before!==Math.floor(hour)||dt>=1||changed)render();clock()
+}
+function setFilter(f){filter=f;all('[data-f]').forEach(e=>e.classList.toggle('on',e.dataset.f===f));$('logs').scrollTop=0;feed()}
+function clock(){
+ if($('day').textContent!==time(hour))$('day').textContent=time(hour);if($('clock').textContent!==hh(hour))$('clock').textContent=hh(hour)
+}
+function row(k,v){return '<div class="spread"><span>'+k+'</span><b>'+v+'</b></div>'}
+function info(head,body,warn=false){return '<div class="info '+(warn?'warn':'')+'"><b class="row '+(warn?'red':'mint')+'">'+icon(warn?'warn':'check')+head+'</b><p>'+body+'</p></div>'}
+function render(){
+ dirty=true;clock();
+ $('play').title=playing?'暫停':'繼續';$('play').setAttribute('aria-label',$('play').title);$('play').innerHTML=icon(playing?'pause':'play');
+ all('[data-speed]').forEach(el=>el.classList.toggle('on',+el.dataset.speed===speed));
+ $('lab').disabled=!!demo;$('lab').textContent=rules.offline_auction?'競標開啟':rules.bargaining?'議價開啟':'議價實驗';
+ $('balance').textContent=fmt(balance);$('status').innerHTML='<span class="dot '+(playing?'mint':'')+'"></span> '+(playing?'運行中':'已暫停')+' · '+npcs.filter(n=>n.online).length+' 位鄰居在線';
+ all('[data-mode]').forEach(el=>{el.classList.toggle('on',mode===el.dataset.mode);el.disabled=!plots.length&&el.dataset.mode!=='new'});
+ const p=current(),man=mode==='manage',fresh=mode==='new';
+ $('picker').hidden=fresh;$('manage').hidden=!man;
+ for(let k of ['radiusBox','action','stats','warning'])$(k).hidden=man;
+ const opts=plots.map(a=>'<option value="'+a.id+'">領地 #'+pad(a.id)+'　·　半徑 '+a.r+'　·　持有 '+age(a)+' 天</option>').join('');
+ if(opts!==$('plot').innerHTML)$('plot').innerHTML=opts;
+ if(p)$('plot').value=p.id;
+ const pending=inbox.filter(i=>i.state==='pending'),total=cases.filter(c=>active(c)||c.state==='wait').length+pending.length;
+ $('count').textContent=total?' · '+total:'';
+ $('inbox').hidden=!pending.length||!!demo;
+ if(pending.length){
+  const i=pending[0];
+  $('inbox').textContent='收到 '+i.n.name+' 的提案 · '+pending.length+' 件待回覆 →';
+  $('inbox').onclick=()=>showRequest(i)
+ }
+ if(!man)watch=null;
+ if(man){renderCases(p);return} else $('manage').dataset.last=''
+ let min=fresh?1:Math.min(p.r+1,rules.max_radius),max=rules.max_radius;radius=clamp(radius,min,max);
+ $('radius').min=min;$('radius').max=max;$('radius').value=radius;$('radius').style.setProperty('--pct',100*(radius-min)/Math.max(1,max-min)+'%');
+ $('rVal').innerText=radius;$('low').textContent=min+' 格';$('high').textContent=max+' 格';$('less').disabled=radius<=min;$('more').disabled=radius>=max;
+ let q=plan(),side=2*radius+1;
+ $('stats').innerHTML=row('中心座標','<span class="mono">X '+q.b.x+'　Z '+q.b.z+'</span>')+row('目標範圍',side+' × '+side+' 格')+row('新增可用','<span class="mint">+'+fmt(Math.max(q.free,0))+' 格</span>')+row('新增重疊','<span class="'+(q.delta?'red':'')+'">'+q.delta+' 格</span>');
+ let can=(fresh?0:age(p))>=rules.min_hold_days||rules.early_mode==='veto';
+ $('warning').innerHTML=q.err?info('無法確認',q.err,true):q.delta?info('與 '+q.overlap.filter(o=>o.rect.n>o.prev).map(o=>o.n.name).join('、')+' 的領地重疊','爭議區暫時凍結，不收購地費。'+(can?'確認後自動發起協商。':'持有滿 '+rules.min_hold_days+' 天後可協商。'),true):info('可以'+(fresh?'建立領地':'擴張'),'每格 '+rules.price_per_cell+' 枚金幣。'+(fresh?'點地圖可更換中心。':'原有土地不會重複計費。'));
+ $('cost').textContent=fmt(q.price);
+ $('buy').disabled=!!q.err;$('buy').innerHTML=(fresh?'確認新建':'確認擴張')+(q.delta&&can?'並協商':'')+icon('arrow');
+}
+function renderCases(p){
+ const list=cases.filter(c=>c.p===p), owned=area(p.r)-list.reduce((s,c)=>s+c.rect.n,0);
+ const received=inbox.filter(i=>i.p===p).sort((a,b)=>Number(b.state==='pending')-Number(a.state==='pending'));
+ let html='<div class="details section">'+row('持有土地',fmt(owned)+' 格')+row('申請範圍',fmt(area(p.r))+' 格')+(holdTotal()?row('預留中',cash(holdTotal())):'')+'</div>'+
+ received.map(inviteCard).join('')+(received.length&&list.length?'<b class="sub">我提出的協商</b>':'')+
+ (list.length?list.map(c=>{
+ const n=c.n,wait=c.state==='wait',left=Math.max(0,Math.ceil(c.due-hour-1e-8));
+ let msg={counter:'可接受、再出價，或撤回並取回預留款。',auction:'原主長期離線，公告結束後按出價分配建造權。',settled:c.receipt?.total?'系統代原主同意得標範圍。地權不變。':'沒有得標者，全部範圍維持保護。',wait:eligible(c)?'已符合門檻，可送出互相授權提案。':'還需持有 '+Math.ceil((c.p.born+24*rules.min_hold_days-hour-1e-8)/24)+' 天。',notice:'公告剩餘 '+left+' 小時。'+(c.early?'較老的領主可否決。':''),reply:'預計 '+left+' 小時內回覆。',shared:'雙方可在重疊區建造，地權仍屬原主。',denied:'原主保留所有權限，你無法使用這一區。',care:'僅可修繕，不能拆除、轉讓或開箱。',frozen:rules.allow_caretaker?'離線滿 '+rules.caretaker_days+' 天後可代管，尚餘 '+Math.max(0,Math.ceil((n.since+24*rules.caretaker_days-hour)/24))+' 天。':'代管關閉，維持原有保護。',closed:'保留原主地權，本次提案已撤回。'}[c.state];
+ return '<div class="case"><div class="spread"><b style="color:'+n.col+'">'+n.name+' · '+c.rect.n+' 格</b><span class="chip">'+stateName[c.state]+'</span></div><p>'+msg+'</p>'+marketButtons(c)+(wait||active(c)&&c.state!=='auction'?'<button class="minor" data-case="'+cases.indexOf(c)+'" '+(wait&&!eligible(c)?'disabled':'')+'>'+(wait?'發起協商':'撤回提案')+'</button>':'')+'</div>'
+ }).join(''):received.length?'':info('目前沒有爭議','可擴大半徑或點選空地建立新領地。'))+'<button id="again" class="primary">繼續擴張 '+icon('arrow')+'</button>';
+ if($('manage').dataset.last===html)return;
+ const offset=$('manage').scrollTop;$('manage').dataset.last=html;$('manage').innerHTML=html;$('manage').scrollTop=offset;
+ all('[data-counter]').forEach(e=>e.onclick=()=>incomingCounter(inbox[+e.dataset.counter]));
+ all('[data-fin]').forEach(e=>e.onclick=()=>financeAction(cases[+e.dataset.out],e.dataset.fin));
+ all('[data-answer]').forEach(e=>e.onclick=()=>{const i=inbox[+e.dataset.item];showRequest(i);respond(i,e.dataset.answer==='yes')});
+ all('[data-spot]').forEach(e=>e.onclick=()=>showRequest(inbox[+e.dataset.spot]));
+ $('again').onclick=()=>setMode('expand');
+ all('[data-case]').forEach(el=>el.onclick=()=>{let c=cases[+el.dataset.case];if(c.state==='wait'&&priced(c.n)){
+ priceModal('發起協商',c.price,c.rect.n,'款項將預留至協商結束。',(v)=>{
+  if(c.n.trait==='away'&&rules.offline_auction&&v<rules.floor_price||balance<c.rect.n*Math.max(v,rules.price_per_cell))return false;
+  c.price=v;initiate(c);return c.state!=='wait'
+ })
+ }else if(c.state==='wait')initiate(c);else if(active(c)&&c.state!=='auction'){release(c);c.state='closed';log('deal','已撤回與 '+c.n.name+' 的提案。')}render()})
+}
+</script>
+<script>
+// Generate a pixel-art atlas once, independently of the simulation clock.
+const terrain=document.createElement('canvas'),T=10;
+terrain.width=(2*W+1)*T;terrain.height=(2*H+1)*T;
+function paint(){
+const g=terrain.getContext('2d');let k=7182;
+const rng=()=>((k=Math.imul(k,1664525)+1013904223>>>0)/4294967296),pick=a=>a[Math.floor(rng()*a.length)];
+function R(x,y,w,h,c){g.fillStyle=c;g.fillRect(Math.round(x),Math.round(y),w,h)}
+function dot(x,y,c){R(x,y,2,2,c)}
+const grass=['#7faa50','#81ad50','#7ba64c','#83ae54','#86b054'],deep=['#6c9a4a','#699749','#719c4c','#6a984b'],water=['#3c96ae','#409cb7','#3993ae','#3996b3'],path=['#d7b76b','#d9b870','#cfac61','#cfa962'];
+function river(z){return Math.round(-38+10*Math.sin(z*.096+1.3)+.34*z)}
+function road(x){return Math.round(4+3*Math.sin(x*.175)+.06*x)}
+function type(x,z){
+ let d=Math.abs(x-river(z)),s=3+Math.round(Math.cos(z*.33));
+ if(d<s)return 0;if(d===s)return 1;if(d===s+1)return 2;
+ if(Math.abs(z-road(x))<=1||Math.abs(x-17-Math.round(2*Math.cos(.21*z)))<=1&&z>0||Math.abs(x+23-Math.round(Math.sin(z*.26)))<=1&&z<4)return 3;
+ return 4
+}
+function tile(x,z){
+ const t=type(x,z),u=x*T,v=z*T,f=Math.sin(x/5)+Math.sin(z/4)+Math.cos((x-z)/6);
+ let c=pick([water,['#63b5bb','#57acb6'],['#e0c97d','#e4ce87'],path,f<-.15?deep:grass][t]);
+ R(u,v,T,T,c);
+ for(let i=0;i<4;i++){let a=u+Math.floor(rng()*5)*2,b=v+Math.floor(rng()*5)*2;R(a,b,rng()>.84?4:2,2,rng()>.5?'#fff8c613':'#15372412')}
+ if(t<2&&rng()>.68)R(u+2,v+4,6,1,'#bdecea78');
+ if(t===4&&rng()>.73){R(u+2,v+4,2,3,'#3f723951');R(u+5,v+3,2,4,'#4772376e');R(u+4,v+2,2,2,'#bae35e88')}
+ if(t===4&&rng()>.958){dot(u+5,v+5,'#587938');dot(u+5,v+3,pick(['#f7d458','#ffecad','#fff8dc','#e9885b']))}
+}
+function tree(x,y,s){
+ g.save();g.translate(Math.round(x),Math.round(y));g.scale(s,s);
+ R(-8,-2,19,7,'#20382155');R(-4,5,12,2,'#213e2255');R(-2,-6,5,9,'#553e28');R(-2,-3,2,5,'#886239');
+ let p=pick([['#1e5136','#27673b','#418348','#6b9e40','#8fb74a'],['#1c4b36','#23633c','#30794b','#459348','#66ab4c'],['#244f2e','#346932','#51883a','#78a83b','#a3bf4a']]);
+ const tiers=[[-5,1,11],[-9,-2,19],[-11,-5,23],[-9,-9,19],[-7,-12,15],[-9,-13,19],[-7,-16,15],[-5,-19,11],[-3,-22,7],[-1,-25,3]];
+ tiers.forEach(([a,b,w],i)=>{R(a,b,w,3,p[0]);R(a,b,w-2,2,p[1]);R(a+1,b,Math.ceil(.6*w),2,p[i>5?3:2]);if(i>1)R(a+1,b,Math.ceil(w*.26),1,p[4]);if(i%2&&w>5)R(0,b+1,3,2,p[2])});
+ g.restore()
+}
+function house(x,z,roof){
+ g.save();g.translate(x*T,z*T);
+ R(-23,-9,52,31,'#22351f55');R(-21,-3,43,23,'#5e4029');R(-18,-4,37,22,'#edc784');R(-15,5,8,8,'#734832');R(-14,6,6,5,'#a5deed');R(8,5,8,8,'#694533');R(9,6,6,5,'#95cfea');R(-4,5,9,15,'#614431');R(-3,6,5,13,'#926440');R(-6,20,14,3,'#bc9356');
+ R(-23,-21,47,24,'#4d3529');R(-25,-2,51,4,'#4f3930');
+ for(let i=0;i<6;i++){R(-23,-22+i*4,47,3,roof[i%2]);R(-23,-19+i*4,47,1,roof[2]);for(let j=0;j<5;j++)R(-21+j*9+i%2*3,-22+i*4,1,3,'#613a3155')}
+ R(-25,-24,51,3,roof[3]);R(10,-30,7,11,'#645749');R(9,-31,9,3,'#aca096');g.restore()
+}
+function farm(x,z,w,h){
+ x*=T;z*=T;R(x-2,z-2,w+4,h+4,'#7d6236');R(x,z,w,h,'#9f753b');
+ for(let i=1;i<w-1;i+=5){R(x+i,z,3,h,i%20===11?'#519aa3':'#daad39');if(i%20!==11)for(let j=0;j<h;j+=4)R(x+i,z+j,3,2,pick(['#ebd253','#e7b944','#f3dc68']))}
+ for(let i=-2;i<=w;i+=10)for(let j of [-2,h-2]){R(x+i,z+j,4,5,'#6e4929');R(x+i,z+j,4,2,'#d5aa60')}
+}
+g.translate(W*T+5,H*T+5);
+g.save();g.translate(-5,-5);
+for(let z=-H;z<=H;z++)for(let x=-W;x<=W;x++)tile(x,z);g.restore();
+for(let x=-W;x<=W;x++)if(type(x,road(x))<3){let z=road(x);R(x*T-5,z*T-15,10,30,'#664c38');for(let i=-5;i<5;i+=5)R(x*T+i,z*T-14,4,28,'#b58b56');for(let j of [-15,13]){R(x*T-5,z*T+j,10,3,'#6b4c31');R(x*T-4,z*T+j,4,2,'#ebba6c')}}
+const villages=[[0,0],[18,-1],[-24,-10],[-21,14]];
+for(let z=-H;z<=H;z++)for(let x=-W;x<=W;x++){
+ if(type(x,z)!==4||villages.some(([a,b])=>Math.abs(x-a)<6&&Math.abs(z-b)<5)||Math.abs(x)<9&&Math.abs(z)<7)continue;
+ let f=Math.sin(x*.33)+Math.cos(z*.38)+.6*Math.cos((x-z)*.55)+Math.sin((z+x)*.25);
+ if(rng()<(f>1?.54:f>.3?.21:.034))tree(x*10+rng()*5,z*10, pick([.68,.8,.92,1,1.15]));
+ else if(rng()<.018){R(x*10,z*10,9,6,'#57634c');R(x*10,z*10-2,8,6,'#8f9985');R(x*10,z*10-2,6,2,'#c1c3a6')}
+}
+farm(20,-6,43,32);farm(-29,-10,42,23);farm(-18,15,39,35);farm(30,12,55,34);farm(5,-18,48,32);
+house(-1,0,['#a64e30','#c26939','#80391f','#e9884f']);house(17,-1,['#c84c2c','#db6434','#97321e','#fa9049']);house(-24,-10,['#675484','#856698','#564674','#ac90bf']);house(-20,13,['#526b83','#6084a0','#354965','#8faec5']);
+}
+paint();
+function resize(){
+ const b=canvas.getBoundingClientRect(),dpr=Math.min(2,devicePixelRatio||1);
+ cw=b.width;ch=b.height;canvas.width=Math.round(cw*dpr);canvas.height=Math.round(ch*dpr);ctx.setTransform(dpr,0,0,dpr,0,0);dirty=true
+}
+function fitCam(){
+ unit=Math.max(cw/(W*2+1),ch/(H*2+1),Math.min(cw/76,ch/46)*cam.zoom);
+ if(tvMarket()&&demo.stage>=5)unit=Math.max(unit,Math.min(cw/27,ch/21));
+ const dx=Math.max(0,W+.5-cw/(2*unit)),dz=Math.max(0,H+.5-ch/(2*unit));cam.x=clamp(cam.x,-dx,dx);cam.z=clamp(cam.z,-dz,dz);
+ $('zoom').textContent=Math.round(cam.zoom*100)+'%';
+ const at=hover||((mode==='new')?center:current());$('coords').textContent='X '+at.x+'　Z '+at.z
+}
+const X=x=>cw/2+(x-cam.x)*unit,Y=z=>ch/2+(z-cam.z)*unit;
+function coords(e){let b=canvas.getBoundingClientRect();return {x:Math.round((e.clientX-b.left-cw/2)/unit+cam.x),z:Math.round((e.clientY-b.top-ch/2)/unit+cam.z)}}
+// The map uses the same row-major intervals as the underlying sales ledger.
+function drawLot(g,c){
+ const d=demo,r=c.rect,rows=d.preview,done=!!c.receipt;
+ const scale=clamp(Math.min(cw/740,ch/500),.8,1.75);
+ const sx=X(r.x-.5),sy=Y(r.z-.5),sw=unit*r.w,sh=unit*r.h;
+ g.save();
+ g.fillStyle='#07171350';g.fillRect(0,0,cw,ch);
+ g.fillStyle='#101e27';g.fillRect(sx-3,sy-3,sw+6,sh+6);
+ g.font='bold '+Math.round(15*scale)+'px system-ui,sans-serif';
+ g.textBaseline='middle';g.lineWidth=1.6;
+ for(const [j,b] of rows.entries()){
+  if(!b.win)continue;
+  const visible=!done||j<d.reveal;
+  const col=visible?b.color:'#3f5056';
+  for(let m=b.from;m<b.from+b.win;m++){
+   const x=sx+m%r.w*unit,y=sy+Math.floor(m/r.w)*unit;
+   g.fillStyle=col;g.fillRect(x+1,y+1,unit-2,unit-2);
+   g.fillStyle='#ffffff47';g.fillRect(x+2,y+2,unit-4,2);
+   if(!done){g.fillStyle='#1a243320';g.fillRect(x+1,y+1,unit-2,unit-2)}
+  }
+  if(!visible)continue;
+  const side=j%2?1:-1,y=sy+sh*(b.from+b.win/2)/r.n;
+  const start=side===1?sx+sw:sx;
+  const title=b.name+'   '+b.win+' 格',w=g.measureText(title).width+26*scale,h=30*scale;
+  const gap=Math.min(38*scale,Math.max(6,(cw-sw)*.5-w-5));
+  const x=start+side*gap-(side===1?0:w);
+  g.strokeStyle=col;g.beginPath();g.moveTo(start,y);g.lineTo(start+side*gap,y);g.stroke();
+  g.beginPath();g.roundRect(x,y-h/2,w,h,7*scale);g.fillStyle='#0e171df5';g.fill();g.stroke();
+  g.fillStyle=col;g.fillText(title,x+13*scale,y)
+ }
+ g.strokeStyle=done?'#f4fff9':'#ffffffce';
+ if(!done)g.setLineDash([7,4]);
+ g.lineWidth=2;g.strokeRect(sx-3,sy-3,sw+6,sh+6);
+ g.restore()
+}
+
+function draw(t){
+ fitCam();const g=ctx;g.imageSmoothingEnabled=false;
+ g.drawImage(terrain,X(-W-.5),Y(-H-.5),terrain.width*unit/T,terrain.height*unit/T);
+ g.fillStyle='#0d251e24';g.fillRect(0,0,cw,ch);
+ g.beginPath();for(let x=-W;x<=W;x++){g.moveTo(X(x-.5),0);g.lineTo(X(x-.5),ch)}
+ for(let z=-H;z<=H;z++){g.moveTo(0,Y(z-.5));g.lineTo(cw,Y(z-.5))}
+ g.lineWidth=.65;g.strokeStyle=unit>7?'#14281837':'#14281820';g.stroke();
+ function square(b,col,preview=false){
+ const x=X(b.x-b.r-.5),y=Y(b.z-b.r-.5),s=unit*(b.r*2+1);
+ g.fillStyle=col+(preview?'13':'42');g.fillRect(x,y,s,s);g.lineWidth=4;g.strokeStyle='#0a1c2280';g.strokeRect(x,y,s,s);
+ g.strokeStyle=col;g.lineWidth=preview?2.25:2.5;if(preview)g.setLineDash([8,5]);g.strokeRect(x,y,s,s);g.setLineDash([]);
+ if(preview)for(let i of [0,s])for(let j of [0,s]){g.fillStyle='#122923';g.fillRect(x+i-5,y+j-5,10,10);g.fillStyle=col;g.fillRect(x+i-4,y+j-4,8,8)}
+ }
+ function hatch(r,yes=false){
+ let x=X(r.x-.5),y=Y(r.z-.5),w=unit*r.w,h=unit*r.h;
+ g.save();g.beginPath();g.rect(x,y,w,h);g.clip();g.fillStyle=yes?'#efb62e7d':'#c31e32b8';g.fillRect(x,y,w,h);
+ g.strokeStyle=yes?'#ffe482':'#ff9c89';g.lineWidth=2.3;g.beginPath();for(let i=0;i<=w+h;i+=9){g.moveTo(x+i,y);g.lineTo(x+i-h,y+h)}g.stroke();g.strokeStyle=yes?'#ffdfa0':'#ff9585';g.lineWidth=3;g.strokeRect(x,y,w,h);g.restore()
+ }
+ function tag(x,y,txt,col,off){
+ let fs=cw<540?10:12;g.font='bold '+fs+'px system-ui,sans-serif';g.textBaseline='middle';let w=g.measureText(txt).width+30,h=fs+12;
+ g.beginPath();g.roundRect(x-w/2,y-h/2,w,h,6);g.fillStyle='#111a20f2';g.fill();g.lineWidth=1.2;g.strokeStyle=col;g.stroke();
+ g.fillStyle=off?'#a0aaaf':col;g.beginPath();g.arc(x-w/2+11,y,3.3,0,Math.PI*2);g.fill();g.fillStyle='#fff';g.fillText(txt,x-w/2+20,y+.4)
+ }
+ function avatar(x,y,col){
+ let k=clamp(Math.round(unit*.18),1,3);g.save();g.translate(Math.round(x),Math.round(y));g.scale(k,k);
+ function r(x,y,w,h,c){g.fillStyle=c;g.fillRect(x,y,w,h)}
+ r(-5,0,10,2,'#13231372');r(-3,-4,6,5,'#1d2c37');r(-4,-7,8,5,'#283736');r(-3,-6,6,4,col);r(-4,-5,1,2,'#ffbf86');r(3,-5,1,2,'#ffbf86');r(-4,-13,8,7,'#30261f');r(-3,-11,6,4,'#ffcd98');r(-2,-10,1,1,'#26354c');r(1,-10,1,1,'#26354c');r(-3,-13,6,1,'#77503b');g.restore()
+ }
+ for(let n of npcs)square(n,n.col);for(let p of plots)square(p,mint);
+ if(mode!=='manage'){
+ const q=plan();square(q.b,q.err?'#ffb0a9':'#ffffff',true);
+ for(let o of q.overlap)hatch(o.rect);
+ if(mode==='new'){let x=X(center.x),y=Y(center.z);g.fillStyle='#fff';g.fillRect(x-8,y-1,16,2);g.fillRect(x-1,y-8,2,16)}
+ }
+ for(let c of cases){hatch(c.rect,['shared','care'].includes(c.state));if(c.receipt)allocation(c,g)}
+ for(const i of inbox){
+  if(i.state==='denied' || (i.state!=='shared' && i!==watch && mode!=='manage'))continue;
+  const r=i.rect;
+  if(i.state==='shared')hatch(r,true);
+  else{
+   g.save();const x=X(r.x-.5),y=Y(r.z-.5),w=r.w*unit,h=r.h*unit;
+   g.beginPath();g.rect(x,y,w,h);g.clip();g.fillStyle='#225e94bb';g.fillRect(x,y,w,h);
+   g.strokeStyle='#7ce6ff';g.lineWidth=2;g.beginPath();
+   for(let u=-h;u<=w;u+=8){g.moveTo(x+u,y);g.lineTo(x+u+h,y+h)}g.stroke();g.restore()
+  }
+  if(watch===i){
+   g.save();const x=X(r.x+(r.w-1)/2),y=Y(r.z+(r.h-1)/2);
+   g.strokeStyle='#fff';g.lineWidth=2;g.strokeRect(X(r.x-.5),Y(r.z-.5),r.w*unit,r.h*unit);
+   g.setLineDash([6,5]);g.lineDashOffset=-t/85;g.beginPath();g.moveTo(X(i.n.x),Y(i.n.z));g.lineTo(x,y);g.stroke();g.restore();
+   tag(x,y+Math.min(44,r.h*unit*.55+15),r.n+' 格',i.state==='shared'?'#ffd16e':'#7ce6ff',false)
+  }
+ }
+ for(let n of npcs){
+ if(n.online)avatar(X(n.x+Math.sin(hour*.19+n.i*3)*n.r*.55),Y(n.z+Math.cos(hour*.21+n.i)*n.r*.46),n.col);
+ tag(X(n.x),Math.max(Y(n.z-n.r-.5),Math.min(76,Y(n.z))),n.name+(n.online?'':' · 離線'),n.col,!n.online)}
+ for(let p of plots){avatar(X(p.x+1.2),Y(p.z+1.4),mint);tag(X(p.x),Y(p.z-p.r-.5),'我的 #'+pad(p.id),mint,false)}
+ if(tvMarket()&&demo.stage>=5)drawLot(g,cases[0]);
+ if(hover&&!drag){g.lineWidth=1.5;g.strokeStyle='#ffffffda';g.strokeRect(X(hover.x-.5),Y(hover.z-.5),unit,unit)}
+ dirty=false
+}
+</script>
+<script>
+function locate(b){cam.x=b.x;cam.z=b.z;hover=null;dirty=true}
+function setMode(m,fromMap=false){
+ mode=m;const p=current();watch=m==='manage'?inbox.find(i=>i.p===p&&i.state==='pending')||null:null;
+ if(m==='new'){if(!fromMap){center=box(4,17,0);locate(center)}radius=Math.min(rules.max_radius,6)}
+ else{locate(p);if(m==='expand')radius=Math.min(rules.max_radius,Math.max(p.r+3,12))}
+ render()
+}
+function changeZoom(v,e){
+ let old=unit,pos=e?coords(e):null;
+ cam.zoom=clamp(Math.round(v*100)/100,.65,4);fitCam();
+ if(pos){cam.x+=(pos.x-cam.x)*(1-old/unit);cam.z+=(pos.z-cam.z)*(1-old/unit)}
+ dirty=true
+}
+canvas.onpointerdown=e=>{if(e.button!==0||drag)return;canvas.setPointerCapture(e.pointerId);drag={id:e.pointerId,a:e.clientX,b:e.clientY,x:cam.x,z:cam.z,moved:false}};
+canvas.onpointermove=e=>{
+ if(drag&&drag.id===e.pointerId){
+ let dx=e.clientX-drag.a,dz=e.clientY-drag.b;if(Math.abs(dx)+Math.abs(dz)>4)drag.moved=true;
+ if(drag.moved){cam.x=drag.x-dx/unit;cam.z=drag.z-dz/unit;fitCam()}}
+ hover=coords(e);dirty=true
+};
+canvas.onpointerup=e=>{
+ if(!drag||drag.id!==e.pointerId)return;
+ let moved=drag.moved;drag=null;dirty=true;if(moved||demo)return;
+ const at=coords(e),request=inbox.find(i=>i.state==='pending'&&at.x>=i.rect.x&&at.z>=i.rect.z&&at.x<i.rect.x+i.rect.w&&at.z<i.rect.z+i.rect.h);
+ if(request&&mode==='manage'){showRequest(request);return}
+ const p=plots.find(b=>contains(b,at.x,at.z)),n=npcs.find(b=>contains(b,at.x,at.z));
+ if(p&&!n){selected=p.id;setMode('expand');return}
+ if(n){toast(n.name+' · 半徑 '+n.r+' 格 · '+({kind:'願意互相授權',firm:'偏好保留獨占權',away:'長期離線，保護中'})[n.trait]);return}
+ center=at;if(mode!=='new')setMode('new',true);else render()
+};
+canvas.onpointercancel=()=>{drag=null;dirty=true};canvas.onpointerleave=()=>{hover=null;dirty=true};
+canvas.onwheel=e=>{e.preventDefault();changeZoom(cam.zoom*(e.deltaY<0?1.15:1/1.15),e)};
+$('out').onclick=()=>changeZoom(cam.zoom/1.25);$('in').onclick=()=>changeZoom(cam.zoom*1.25);
+$('focus').onclick=()=>{cam.zoom=1;locate(mode==='new'?center:current())};
+$('play').onclick=()=>{playing=!playing;render()};
+$('step').onclick=()=>advance(24);
+all('[data-speed]').forEach(el=>el.onclick=()=>{speed=+el.dataset.speed;playing=true;render()});
+all('[data-f]').forEach(el=>el.onclick=()=>setFilter(el.dataset.f));
+all('[data-mode]').forEach(el=>el.onclick=()=>{if(mode!==el.dataset.mode)setMode(el.dataset.mode)});
+$('plot').onchange=()=>{selected=+$('plot').value;setMode(mode)};
+$('radius').oninput=e=>{radius=+e.target.value;render()};$('less').onclick=()=>{radius--;render()};$('more').onclick=()=>{radius++;render()};
+const dlg=$('dialog');
+function modal(title,body,go='',action=null){
+ $('title').innerText=title;$('body').innerHTML=body;$('error').textContent='';
+ $('foot').innerHTML=go?'<button id="cancel">取消</button><button id="ok" class="primary">'+go+'</button>':'';
+ if(go){$('cancel').onclick=()=>dlg.close();$('ok').onclick=()=>{if(action()!==false)dlg.close()}}
+ dlg.showModal()
+}
+$('close').onclick=()=>dlg.close();
+$('buy').onclick=()=>{
+ const q=plan();if(q.err)return;
+ const conflict=q.delta>0,soon=(q.p?age(q.p):0)<rules.min_hold_days;
+ modal('確認'+(q.p?'擴張 #'+pad(q.p.id):'建立領地'),'<div class="details">'+row('中心座標','X '+q.b.x+'　Z '+q.b.z)+row('半徑',radius+' 格')+row('新增可用',fmt(q.free)+' 格')+row('新增爭議',fmt(q.delta)+' 格')+row('本次扣款',fmt(q.price)+' 枚')+row('扣款後餘額',fmt(balance-q.price)+' 枚')+'</div><br>'+
+ checkout(q)+(conflict?info('僅取得無爭議部分','原主保留地權。'+(soon&&rules.early_mode==='strict'?'持有滿 '+rules.min_hold_days+' 天後，請在協商頁發起提案。':'將自動提出互相授權，公告 '+rules.notice_days+' 天。'+(soon?'老領主可一票否決。':'')),true):info('範圍已確認','無新增衝突，確認後立即取得土地。')),'確認支付',()=>buyPrices(q,true));
+ all('[data-price]').forEach(e=>e.oninput=()=>buyPrices(q,false));buyPrices(q,false)
+};
+const scenarios={invite:['鄰居主動提案','Mika 想使用你領地的部分土地，立即查看並選擇同意或否決。'],normal:['東側協商','已持有 7 天，向東擴張會碰到願意合作的 Mika。'],empty:['從空地開始','從零選地，試試持有天數與購買力限制。'],veto:['老領主否決','持有僅 1 天，改用提前協商模式，Mika 將否決提案。'],away:['鄰居長期離線','Mika 已離線 4 天，觀察凍結與有限代管。']};
+$('reset').onclick=()=>{
+ modal('重置與切換情境','<p>選擇情境將清除本局紀錄。否決情境會將提前協商設為允許，其餘情境沿用目前規則。</p><div class="scenario">'+Object.entries(scenarios).map(([k,v])=>'<button data-scene="'+k+'">'+v[0]+(scene===k?' · 目前':'')+'<small>'+v[1]+'</small></button>').join('')+'</div>');
+ all('[data-scene]').forEach(el=>el.onclick=()=>{let s=el.dataset.scene;if(s==='veto')rules.early_mode='veto';dlg.close();start(s)})
+};
+function yaml(obj){return Object.entries(obj).map(([k,v])=>k+': '+v).join('\n')+'\n'}
+function parse(src){
+ const result={};
+ for(let line of src.split(/\r?\n/)){
+ line=line.split('#')[0].trim();if(!line)continue;
+ const m=line.match(/^([a-z_]+)\s*:\s*([a-z0-9_]+)$/);
+ if(!m||!Object.hasOwn(schema,m[1]))throw Error('不支援的設定行「'+line+'」');
+ const [,k,s]=m,[label,d,low,high]=schema[k];
+ if(Object.hasOwn(result,k))throw Error(label+' 重複設定');
+ if(typeof d==='number'){if(!/^\d+$/.test(s)||+s<low||+s>high)throw Error(label+' 需為 '+low+' 到 '+high+' 的整數');result[k]=+s}
+ else{if(!Object.hasOwn(low,s))throw Error(label+' 選項不正確');result[k]=typeof d==='boolean'?s==='true':s}
+ }
+ for(let k of [...Object.keys(optionalRules),'incoming_enabled','incoming_gap_hours','npc_coins'])if(!Object.hasOwn(result,k))result[k]=schema[k][1];
+ if(Object.keys(result).length!==Object.keys(schema).length)throw Error('請保留全部設定欄位');
+ return result
+}
+function settings(){
+ modal('模擬規則','<p>議價和競標可獨立開關。啟用離線競標時，符合條件的無回覆案件會以競標取代代管。試玩及全自動演示使用各自的預設參數。套用後會從目前情境重新開始。設定只影響本頁，重新整理會恢復預設值。</p><div id="form">'+Object.entries(schema).map(([k,[label,d,a,b]])=>'<label>'+label+(typeof d==='number'?'<input id="v_'+k+'" type="number" min="'+a+'" max="'+b+'" value="'+rules[k]+'">':'<select id="v_'+k+'">'+Object.entries(a).map(([key,val])=>'<option value="'+key+'" '+(String(rules[k])===key?'selected':'')+'>'+val+'</option>').join('')+'</select>')+'</label>').join('')+'</div><details><summary>編輯或匯出 YAML</summary><p>支援下列單層設定格式。可直接貼回先前匯出的內容。</p><textarea id="yaml" rows="13" spellcheck="false"></textarea><button id="export">下載 rules.yml</button></details><details><summary>試算假設與操作</summary><p>每格代表一個 X、Z 位置，邊長為半徑兩倍加一。點空地新建，點自己的領地擴張，點鄰居查看性格。拖曳平移，滾輪縮放。</p><p>購買前須有完整新增範圍的金幣，僅扣可用部分。申請方不能使用凍結區。公告結束後，活躍鄰居會在約 6 小時後回覆。互相授權只開放該範圍建造，代管僅可修繕。撤回或否決不移轉地權，該筆協商結案。</p><p>每位鄰居對同一塊領地每局最多提案一次。你可以在公告時先同意，期滿才生效。否決立即結案，未回覆不會開放。來案只請求藍色區域的建造權，地權不變。啟用議價後，於授權生效時付款。預設每隔 12 小時檢查是否有符合條件的鄰居。</p><p>鄰居依固定亂數種子巡視、上下線或嘗試擴張。長期離線者不會自行回歸。模擬僅演示地權狀態，沒有實際的建造與伺服器操作。</p></details>','套用並重置',()=>{
+ try{rules=parse($('yaml').value);start(scene);return true}catch(e){$('error').textContent=e.message;return false}
+ });
+ const y=$('yaml');y.value=yaml(rules);
+ $('form').oninput=()=>{y.value=yaml(Object.fromEntries(Object.keys(schema).map(k=>[k,$('v_'+k).value])));$('error').textContent=''};
+ y.oninput=()=>{try{let cfg=parse(y.value);for(let k of Object.keys(cfg))$('v_'+k).value=cfg[k];$('error').textContent=''}catch(e){$('error').textContent=e.message}};
+ $('export').onclick=()=>{try{let cfg=parse(y.value),a=document.createElement('a');a.href=URL.createObjectURL(new Blob([yaml(cfg)],{type:'text/yaml'}));a.download='rules.yml';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}catch(e){$('error').textContent=e.message}}
+}
+$('settings').onclick=settings;$('lab').onclick=lab;
+
+// Demonstration uses a separate state so it can be stopped without losing a manual game.
+const demos=[
+ ['normal','東側協商','擴張後，只有東邊 51 格凍結。','Mika 同意互相授權，金色區域開放建造。'],
+ ['empty','持有門檻','新領地尚未持有 5 天，系統保留原主的地權。','滿 5 天後才發起，公告結束後取得授權。'],
+ ['veto','老領主否決','持有只有 1 天也能提案，老領主保有否決權。','Mika 否決提案，其他三面仍然可以使用。'],
+ ['away','長期離線','公告結束後，Mika 仍離線，重疊區維持保護。','離線達 14 天後，僅開放修繕權。']
+];
+function demoStep(){
+ const [key,title,during,end]=demos[demo.index],stage=demo.stage;
+ if(stage===0){
+ rules=Object.fromEntries(Object.entries(schema).map(([k,v])=>[k,v[1]]));rules.early_mode=key==='veto'?'veto':'strict';
+ start(key);speed=5;radius=12;render();
+ $('demoTitle').textContent='自動演示 '+(demo.index+1)+' / 4　'+title;
+ $('demoMsg').textContent=key==='empty'?'選取空地，試著新建一塊與鄰居重疊的領地。':'預覽半徑 12 格的正方形，紅色斜線表示與鄰居重疊。'
+ }else if(stage===1){
+ commit();$('demoMsg').textContent=during;
+ }else if(stage===2){
+ advance((key==='empty'?5:2)*24);
+ if(key==='empty'){initiate(cases[0]);render();$('demoMsg').textContent='持有滿 5 天，已提出互相授權申請。'}
+ else $('demoMsg').textContent=key==='away'?during:'公告期結束，等待 Mika 回覆。'
+ }else{
+ advance((key==='away'?8:key==='empty'?3:1)*24);$('demoMsg').textContent=end
+ }
+ demo.timer=0;demo.stage++;if(demo.stage===4){demo.stage=0;demo.index=(demo.index+1)%demos.length}
+}
+function demoTick(dt){demo.timer+=dt*speed/5;if(demo.timer>=2.6){let v=speed;demoStep();speed=v;render()}}
+function toggleDemo(){
+ if(!demo){
+ demo={index:0,stage:0,timer:0,save:{inbox,nextInvite,watch,hour,playing,speed,mode,plots,npcs,cases,logs,filter,balance,selected,radius,center,scene,nextNPC,seed,cam,rules}};
+ demoStep()
+ }else{
+ ({inbox,nextInvite,watch,hour,playing,speed,mode,plots,npcs,cases,logs,filter,balance,selected,radius,center,scene,nextNPC,seed,cam,rules}=demo.save);demo=null;$('toast').hidden=true;setFilter(filter);render()
+ }
+ document.body.classList.toggle('demo',!!demo);$('demoBar').hidden=!demo;document.querySelector('.planner').inert=!!demo;
+ for(let k of ['reset','settings','step'])$(k).disabled=!!demo;
+ $('demoBtn').innerHTML=icon(demo?'x':'loop')+'<span class="hideMd">'+(demo?'結束演示':'情境演示')+'</span>';
+ $('tvBtn').disabled=!!demo; $('demoBtn').title=demo?'結束演示':'循環演示四個情境'
+}
+$('demoBtn').onclick=$('exitDemo').onclick=toggleDemo;
+// An independent hands-free session. Each chapter drives the same commands as manual play.
+const chapters=['選地與購買','鄰居提出申請','我決定是否授權','第二位鄰居來訪','處理第二件提案','換我向外擴張','提交協商','鄰居回覆'];
+let screenLock=null;
+async function keepScreenOn(){
+ if(!demo?.tv||!navigator.wakeLock||document.hidden||screenLock)return;
+ try{
+  const lock=await navigator.wakeLock.request('screen');
+  if(!demo?.tv||screenLock){await lock.release();return}
+  screenLock=lock;
+  lock.addEventListener('release',()=>{if(screenLock===lock)screenLock=null})
+ }catch{}
+}
+document.addEventListener('visibilitychange',keepScreenOn);
+// The TV presentation runs a separate game and calls the normal contract,
+// escrow, ranking and settlement routines. Only the bids are scripted.
+const bidderColors={Rin:'#bc9aff',Yuki:'#66d7ff',Nao:'#ff8d73','我':'#ffda6a'};
+const tourLength=16;
+const bidNames=['Rin','Yuki','Nao'];
+const tvMarket=()=>demo?.tv && demo.program!=='classic';
+function tvStart(){
+ if(demo)return;
+ demo={tv:true,program:'full',stage:0,round:1,timer:0,save:{inbox,nextInvite,watch,hour,playing,speed,mode,plots,npcs,cases,logs,filter,balance,selected,radius,center,scene,nextNPC,seed,cam,rules}};
+ document.body.classList.add('tv');window.scrollTo(0,0);keepScreenOn();speed=5;
+ $('program').value='full';setProgram('full');resize()
+}
+function setProgram(v){
+ if(!demo?.tv)return;
+ const oldSpeed=speed,run=playing;
+ demo.program=v;demo.stage=0;demo.round=1;
+ document.body.classList.toggle('ticker',v!=='classic');
+ document.body.classList.remove('auctionTV');$('program').value=v;
+ if(v==='classic'){tvStage();speed=oldSpeed}
+ else restartAt(v==='auction'?5:0);
+ playing=run;render();resize()
+}
+function restartAt(target){
+ const d=demo;d.stage=0;marketStage();
+ for(let i=0;i<target;i++)nextChapter();
+}
+function nextChapter(){
+ const d=demo;
+ if(d.program==='classic'){classicTick(1e5);return}
+ const end=d.from+d.jump;
+ if(end>hour)advance(end-hour);
+ if(++d.stage>=tourLength){
+  d.round++;restartAt(d.program==='auction'?5:0);return
+ }
+ marketStage()
+}
+function rivalBid(c,name,price,qty){
+ const prior=c.book.find(b=>b.name===name),wallet=prior?.wallet??rules.npc_coins;
+ if(c.state!=='auction'||hour>=c.closes||price<rules.floor_price||!validPrice(price)||qty<1||qty>c.rect.n||price*qty>wallet||!Number.isSafeInteger(qty))throw Error('Invalid simulated bid');
+ c.book=c.book.filter(b=>b.name!==name);
+ c.book.push({name,price,qty,at:hour,color:bidderColors[name],wallet});
+ log('deal',name+' 出價每格 '+price+' 枚，申請 '+qty+' 格。')
+}
+function marketStage(){
+ const d=demo,k=d.stage,r=d.round,variant=(r-1)%3,activeBid=k>=5,done=k>=12;
+ let head='',note='',label='',jump=0,duration=3.6,focus=[],mini=[];
+ document.body.classList.toggle('auctionTV',activeBid);
+ const [a,b,f]=bidNames.map((_,j)=>bidNames[(j+variant)%3]);
+ if(k===0){
+  const v=speed,run=playing;
+  rules=Object.fromEntries(Object.entries(schema).map(([key,val])=>[key,val[1]]));
+  Object.assign(rules,{bargaining:true,offline_auction:true,rival_count:0,auction_hours:24,offline_days:14,npc_growth:false});
+  start('empty');speed=v;playing=run;nextNPC=Infinity;
+  npcs[0].trait='away';npcs[0].online=false;npcs[0].since=hour-15*24;
+  radius=5;cam.zoom=1.15;d.trace=[];d.preview=null;d.reveal=0;
+  label='選地';head='先在青川平原落腳';note='我選定 11 × 11 格土地，準備支付 '+cash(plan().price)+'。西側的 Kuro 正在尋找共建地點。';
+  mini=[['起始金幣',cash(balance)],['預計取得','121 格'],['鄰居','Kuro、Mika']];
+  duration=2.8
+ }else if(k<4){
+  if(k===1){commit();propose(npcs[1]);showRequest(inbox[0])}
+  const i=inbox[0];label='雙向議價';
+  if(k===1){
+   head='Kuro 想和我共建';note='Kuro 提議每格付我 3 枚金幣，希望使用藍色斜線內的 '+i.rect.n+' 格。地權仍然屬於我。';jump=6
+  }else if(k===2){
+   negotiateIncoming(i,8);head='我開價 8 枚，Kuro 回 5 枚';note='對方提高了最初的報價。我可以接受每格 '+i.price+' 枚，或否決這次提案。';jump=6
+  }else{
+   respond(i,r%2===1);advance(36);head=i.state==='shared'?'成交，收到 '+cash(i.paid):'這次我否決提案';
+   note=i.state==='shared'?'公告已結束。Kuro 可以在金色區域建造，土地仍由我持有。':'對方取回預留款，沒有取得建造權。這塊地仍由我單獨使用。';jump=72
+  }
+  mini=[['Kuro 首次報價','3 枚／格'],['我的還價',k>=2?'8 枚／格':'等待回覆'],['Kuro 再出價',k>=2?'5 枚／格':'尚未出價'],['合計',cash(k===3?(i.paid||0):i.deposit)]]
+ }else if(k===4){
+  setMode('expand');cam.zoom=1.14;radius=12;
+  const q=plan();label='擴張與協商';head='東側有 51 格重疊';
+  note='我先買下 '+q.free+' 格。東側領主 Mika 已離線 '+Math.floor((hour-npcs[0].since)/24)+' 天，等公告期滿仍未回覆，重疊區才會開放競標。';
+  mini=[['我的持有時間',age(current())+' 天'],['購地費',cash(q.price)],['競標區域','3 × 17 格'],['我的初始報價','3 枚／格']];
+  duration=4
+ }else{
+  if(k===5){
+   commit();advance(48);
+   const c=cases[0];c.book[0].color=bidderColors['我'];
+   d.reserveStart=balance+c.hold;d.ownerStart=c.n.money;
+   cam={x:11,z:-1,zoom:1.85};watch=null;
+  }
+  const c=cases[0],old=ranked(c);
+  const record=(name,price,qty)=>{
+   const oldBid=c.book.find(b=>b.name===name);
+   if(name==='我'){
+    if(!changeBid(c,price,qty))throw Error('Escrow check failed');
+    c.book.find(z=>z.mine).color=bidderColors[name]
+   }else rivalBid(c,name,price,qty);
+   focus.push(name);d.trace.unshift({name,price,qty,prior:oldBid?.price,at:hour})
+  };
+  label='多人競標';
+  if(k===5){
+   head='同一塊地，51 格開標';note='我先以每格 3 枚申請全部 51 格。色塊顯示目前能取得的範圍，落槌前都可能改變。';
+   focus=['我'];d.trace.push({name:'我',price:3,qty:51,at:hour});jump=2
+  }else if(k===6){
+   record(a,4,21);record(b,5,18);record(f,2,24);
+   head='三位玩家同時出價';note=b+' 和 '+a+' 的單價更高，我從 51 格降到 12 格。'+f+' 暫時分不到土地。';jump=4;duration=4.5
+  }else if(k===7){
+   record('我',6,30);head='我加到每格 6 枚';note='我把需求調成 30 格，並提高單價。剩餘 21 格由其他人按出價依序分配。';jump=4
+  }else if(k===8){
+   record(f,7,19);head=f+' 從末位升到第一';note='每格 7 枚，先拿 19 格。我暫居第二，前兩名合計申請 49 格。';jump=4
+  }else if(k===9){
+   record(a,8,21);head=a+' 超越 '+f;note='每格 8 枚排第一。前兩人合計需要 40 格，我的預計獲配從 30 格降到 11 格。';jump=4
+  }else if(k===10){
+   record(b,8,18);head='同樣出 8 枚，誰優先？';note=a+' 較早報出 8 枚，保留第一順位。'+b+' 緊接在後，我暫時拿不到任何一格。';jump=4;duration=4.5
+  }else if(k===11){
+   if(variant===0){record('我',9,22);head='我以 9 枚搶回第一';note='我只申請 22 格。扣掉我的需求後，剩餘 29 格由兩位同價者依時間分配。'}
+   else if(variant===1){record(f,10,27);head=f+' 追到每格 10 枚';note='最高價者拿走 27 格。這次我沒有繼續跟價，預留款會在結標後退回。'}
+   else{record('我',8,30);head='三人同價，我最晚出價';note='我也出 8 枚，但改價會重算時間。前兩名先拿 39 格，我只能取得剩下的 12 格。'}
+   jump=2;duration=4.5
+  }else{
+   if(!c.receipt)settle(c);
+   const result=c.receipt.results;
+   label='結標分配';
+   if(k<15){
+    const idx=k-12,bid=result[idx],left=c.rect.n-bid.from;
+    d.reveal=idx+1;focus=[bid.name];duration=3.1;
+    head='第 '+(idx+1)+' 順位 · '+bid.name+' 獲配 '+bid.win+' 格';
+    note='剩 '+left+' 格，'+bid.name+' 申請 '+bid.qty+' 格。'+(bid.win<bid.qty?'只分配剩餘的 '+bid.win+' 格。':'申請數量全數滿足。')+'按每格 '+bid.price+' 枚支付 '+cash(bid.paid)+'。'
+   }else{
+    d.reveal=4;label='結算完成';head='51 格已全數分配';duration=8;
+    const lost=result.find(t=>!t.win);
+    note=lost.name+' 未獲配。原領主 Mika 收到 '+cash(c.receipt.total)+'，保留所有權。得標者只取得對應格子的建造權。'
+   }
+  }
+  d.preview=done?c.receipt.results:ranked(c);
+  d.focus=focus;
+  paintStandings(c,old,done,k);
+ }
+ d.timer=0;d.duration=duration;d.from=hour;d.jump=jump;d.activeBid=activeBid;
+ $('skipStage').textContent=k<5?'看競標':k<12?'看結算':'再看競標';
+ $('round').textContent='第 '+r+' 輪';$('tvTime').textContent=activeBid?'Mika 東側地段 · 51 格':'系統代操雙方';
+ $('tvPhase').textContent=pad(k+1-(d.program==='auction'?5:0))+' / '+(tourLength-(d.program==='auction'?5:0))+'　'+label;
+ $('tvHead').textContent=head;$('tvText').textContent=note;
+ if(!activeBid){
+  $('tvSteps').innerHTML=mini.map(([name,num])=>'<div class="spread"><span class="sub">'+name+'</span><b>'+num+'</b></div>').join('');
+  $('tvData').innerHTML='<span class="gold">'+fmt(balance)+' 金幣</span><span class="mint">持有 '+(plots.length?area(current().r):0)+' 格</span>'
+ }
+ updateTourClock(0);render()
+}
+function paintStandings(c,old,done,k){
+ const rows=demo.preview,n=c.rect.n;
+ const table=rows.map((bid,j)=>{
+  const prev=old.find(z=>z.name===bid.name);
+  const moved=prev&&prev.price!==bid.price;
+  const hl=demo.focus.includes(bid.name);
+  const cls=done&&k<15&&j>=demo.reveal?'future':hl?'move':'';
+  return '<div class="trow '+cls+'" style="--player:'+bid.color+'"><span><small>'+ (j+1)+'</small><b>'+bid.name+'</b></span><span>'+(moved&&!done?'<small>'+prev.price+'→</small>':'')+bid.price+'</span><span>'+bid.qty+'</span><strong>'+bid.win+'</strong><span>'+bid.paid+'</span></div>'
+ }).join('');
+ $('tvSteps').innerHTML='<div class="spread tbtitle"><b>'+(done?'分配明細':'即時順位')+'</b><small>單位為格、金幣</small></div><div class="trow th"><span>投標者</span><span>每格</span><span>申請</span><span>'+(done?'獲配':'預配')+'</span><span>'+(done?'實付':'預付')+'</span></div>'+table+
+ '<div class="stack">'+demo.preview.map((b,i)=>'<i style="width:'+100*b.win/n+'%;background:'+(done&&i>=demo.reveal?'#404d56':b.color)+'"></i>').join('')+'</div>';
+ const me=rows.find(b=>b.mine);
+ $('tvData').innerHTML=done?'<span>我實付 <b>'+me.paid+'</b> 枚</span><span>退回 <b>'+c.receipt.refund+'</b> 枚</span><span>餘額 <b>'+fmt(balance)+'</b></span>':'<span>我預留 <b>'+c.hold+'</b> 枚</span><span>可用 <b>'+fmt(balance)+'</b> 枚</span>';
+ $('lotLegend').innerHTML='<b>'+(done?'實際分配':'預計分配')+'</b>'+rows.map(b=>'<span style="color:'+b.color+'">● '+b.name+' '+b.win+' 格</span>').join('');
+ $('lastOffers').innerHTML=done?'<b>原主收款　'+cash(c.receipt.total)+'</b><span>各自按得標單價付款</span>':'<b>最新出價</b>'+demo.trace.slice(0,3).map(t=>'<span style="color:'+bidderColors[t.name]+'">'+t.name+'　'+(t.prior?t.prior+' → ':'')+t.price+' 枚 × '+t.qty+' 格</span>').join('')
+}
+function updateTourClock(part){
+ const d=demo,base=d.program==='auction'?5:0;
+ $('progress').firstElementChild.style.width=100*(d.stage-base+part)/(tourLength-base)+'%';
+ const c=cases[0];
+ if(d.stage>=5&&c)$('lotTime').textContent=c.receipt?'已結標':hour>=c.closes?'已截止':'距結標 '+leftHours(c.closes)+' 小時'
+}
+function tvTick(dt){
+ if(demo.program==='classic'){classicTick(dt);return}
+ const d=demo;d.timer=Math.min(d.duration,d.timer+dt*speed/5);
+ const part=d.timer/d.duration;
+ // Reserve the exact closing instant for the first settlement frame.
+ const diff=d.from+d.jump*part-hour;
+ if(diff>0&&part<1)advance(diff);
+ updateTourClock(part);
+ if(d.timer>=d.duration)nextChapter()
+}
+$('program').onchange=e=>setProgram(e.target.value);
+$('nextStage').onclick=()=>{
+ const run=playing;nextChapter();playing=run;render()
+};
+$('skipStage').onclick=()=>{
+ const target=demo.stage<5?5:demo.stage<12?12:5;
+ restartAt(target)
+};
+$('repeatRound').onclick=()=>restartAt(demo.program==='auction'?5:0);
+
+function tvStage(){
+ const d=demo,k=d.stage,round=d.round,accept=round%2===1;
+ let heading='',caption='',tagline='',jump=0;
+ if(k===0){
+  const oldSpeed=speed;
+  rules=Object.fromEntries(Object.entries(schema).map(([k,v])=>[k,v[1]]));
+  start('empty');speed=oldSpeed;nextNPC=Infinity;
+  center=box((round-1)%3,((round-1)%3)-1,0);radius=round%2?5:6;
+  cam.x=center.x;cam.z=center.z;cam.zoom=1.18;
+  npcs[0].trait=round%2?'kind':'firm';
+  heading='我選好了一塊地';tagline='我的視角';
+  caption='在平原選定中心，預覽半徑 '+radius+' 格的正方形。我將支付 '+fmt(plan().price)+' 枚金幣。';
+ }else if(k===1||k===3){
+  if(k===1)commit();
+  const n=npcs[k===1?0:1];propose(n);
+  const i=inbox.at(-1);showRequest(i);jump=12;
+  heading=n.name+' 想和我共建';tagline='收到提案';
+  caption='藍色斜線標出 '+i.rect.n+' 格申請範圍。領地仍屬於我，對方正在等我回覆。'
+ }else if(k===2||k===4){
+  const i=inbox.at(-1),yes=k===2?accept:!accept;
+  respond(i,yes);jump=48;tagline='我的回覆';
+  heading=yes?'我同意共建':'我否決提案';
+  caption=yes?'公告期滿後，'+i.n.name+' 可以在金色範圍內建造。我的金幣和地權不變。':'我保留這 '+i.rect.n+' 格的專用權。'+i.n.name+' 無法在這裡建造。'
+ }else if(k===5){
+  setMode('expand');cam.zoom=1.05;radius=12;
+  const q=plan();heading='接著換我擴張';tagline='提出申請';
+  caption='已持有 '+age(current())+' 天。這次能直接取得 '+q.free+' 格，紅色的 '+q.delta+' 格需和 Mika 協商。'
+ }else if(k===6){
+  const q=plan();commit();jump=48;tagline='發起協商';
+  heading='我提出互相授權';caption='已支付 '+fmt(q.price)+' 枚金幣。其餘三面先行擴張，東側重疊處等候 Mika 回覆。'
+ }else{
+  advance(6);const i=cases[0],yes=i.state==='shared';jump=12;
+  heading=yes?'Mika 同意了':'Mika 否決了';tagline='協商結果';
+  caption=(yes?'我可以使用東側的 '+i.rect.n+' 格，地權仍屬於 Mika。':'東側的 '+i.rect.n+' 格仍受保護，其他部分照常使用。')+'接下來自動開始新一局。'
+ }
+ d.timer=0;d.jump=jump;d.from=hour;d.duration=k===7?5:4.2;
+ $('round').textContent='第 '+round+' 輪';$('tvTime').textContent='系統代操雙方 · 循環播放';
+ $('tvPhase').textContent=pad(k+1)+' / 08　'+tagline;
+ $('tvHead').textContent=heading;$('tvText').textContent=caption;
+ const step=[0,1,1,2,2,3,3,4][k];
+ const items=['選地與購買','回覆 Mika','回覆 Kuro','擴張並提出協商','取得協商結果'];
+ if(k>=2)items[1]+=' · '+(accept?'同意':'否決');
+ if(k>=4)items[2]+=' · '+(accept?'否決':'同意');
+ $('tvSteps').innerHTML=items.map((v,j)=>'<div class="row '+(j<step?'done':j===step?'now':'')+'"><b>'+(j<step?'✓':j+1)+'</b>'+v+'</div>').join('');
+ $('tvData').innerHTML='<span class="gold">'+fmt(balance)+' 金幣</span><span class="mint">持有 '+(plots.length?area(current().r)-cases.reduce((s,c)=>s+c.rect.n,0):0)+' 格</span>';
+ render()
+}
+function classicTick(dt){
+ const d=demo;d.timer=Math.min(d.duration,d.timer+dt*speed/5);
+ const part=d.timer/d.duration;
+ const diff=d.from+d.jump*Math.min(1,part*1.45)-hour;
+ if(diff>0)advance(diff);
+ $('progress').firstElementChild.style.width=100*(d.stage+part)/8+'%';
+ if(d.timer>=d.duration){
+  d.stage=(d.stage+1)%8;
+  if(!d.stage)d.round++;
+  const run=playing;tvStage();playing=run;render()
+ }
+}
+function exitTV(){
+ if(!demo?.tv)return;
+ if(screenLock){screenLock.release().catch(()=>{});screenLock=null}
+ document.body.classList.remove('tv','auctionTV','ticker');toggleDemo();resize();
+ if(location.hash==='#tv')location.hash='';
+ if(document.fullscreenElement)document.exitFullscreen().catch(()=>{})
+}
+$('tvBtn').onclick=tvStart;$('exitTV').onclick=exitTV;
+$('screen').onclick=async()=>{
+ try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen()}
+ catch{$('tvTime').textContent='請使用瀏覽器的全螢幕功能'}
+};
+document.addEventListener('fullscreenchange',()=>{$('screen').innerHTML=icon('focus')+(document.fullscreenElement?'離開全螢幕':'全螢幕')});
+window.addEventListener('hashchange',()=>{if(location.hash==='#tv'&&!demo)tvStart()});
+
+let last=performance.now(),lastDraw=0;
+function tick(t){
+ const dt=clamp((t-last)/1000,0,.25);last=t;
+ if(playing&&!dlg.open&&!document.hidden){if(demo?.tv)tvTick(dt);else if(demo)demoTick(dt);else advance(dt*24*speed/rules.seconds_per_day)}
+ if(dirty||playing&&!dlg.open&&t-lastDraw>65){draw(t);lastDraw=t}
+ requestAnimationFrame(tick)
+}
+start('normal');resize();new ResizeObserver(resize).observe(canvas);if(location.hash==='#tv'||document.body.hasAttribute('data-tv'))tvStart();requestAnimationFrame(tick)
+</script></body></html>
