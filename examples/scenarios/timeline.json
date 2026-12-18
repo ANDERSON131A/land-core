@@ -1,0 +1,14 @@
+{
+  "unit":"seconds",
+  "origin":"2026-01-01T00:00:00Z",
+  "cases":[
+    {"id":"T01","kind":"hold","age":431999,"early":"STRICT","olderTarget":true,"expected":"WAITING_ELIGIBILITY"},
+    {"id":"T02","kind":"hold","age":432000,"early":"STRICT","olderTarget":true,"expected":"NOTICE"},
+    {"id":"T03","kind":"hold","age":1,"early":"EARLY_VETO","olderTarget":true,"expected":"NOTICE_WITH_VETO"},
+    {"id":"T04","kind":"hold","age":0,"early":"STRICT","olderTarget":false,"previousOwnerAge":8640000,"expected":"WAITING_ELIGIBILITY"},
+    {"id":"T05","kind":"offline","offlineSince":0,"now":1209599,"noticeEnded":true,"returned":false,"expected":"PROTECTED"},
+    {"id":"T06","kind":"offline","offlineSince":0,"now":1209600,"noticeEnded":true,"returned":false,"expected":"CARETAKER"},
+    {"id":"T07","kind":"offline","offlineSince":0,"now":1209600,"noticeEnded":true,"returned":true,"expected":"AWAITING_REPLY"},
+    {"id":"T08","kind":"offline","offlineSince":null,"now":7776000,"noticeEnded":true,"returned":false,"expected":"AWAITING_REPLY"}
+  ]
+}

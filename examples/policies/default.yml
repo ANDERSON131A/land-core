@@ -1,0 +1,33 @@
+schema_version: 1
+policy_version: baseline-1
+territory:
+  shape: SQUARE
+  min_radius: 1
+  max_radius: 128
+  partial_expansion: true
+  price_per_cell: 2
+  require_full_purchasing_power: true
+  quote_ttl_seconds: 120
+negotiation:
+  enabled: true
+  min_hold_days: 5
+  early_mode: STRICT
+  notice_days: 2
+  cooldown_hours: 24
+  mutual_grants: true
+inactivity:
+  allow_caretaker: true
+  caretaker_days: 14
+bargaining:
+  enabled: false
+  max_rounds: 10
+  offer_ttl_days: 7
+auction:
+  enabled: false
+  offline_days: 14
+  window_hours: 48
+  floor_price: 1
+  allocation: HIGHEST_PRICE_FIRST
+  tie_breaker: ACCEPTED_SEQUENCE
+  pricing: PAY_AS_BID
+  right: BUILD

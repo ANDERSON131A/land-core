@@ -1,0 +1,14 @@
+{
+  "format":"center = [x,z], obstacles = [space,x,z,radius], oldRadius null means create. expected = [new, conflict, free, price].",
+  "space":"valley","unitPrice":2,
+  "cases":[
+    {"id":"G01","center":[0,0],"oldRadius":null,"radius":1,"obstacles":[],"expected":[9,0,9,18]},
+    {"id":"G02","center":[0,0],"oldRadius":5,"radius":12,"obstacles":[["valley",18,-1,8]],"expected":[504,51,453,906]},
+    {"id":"G03","center":[0,0],"oldRadius":16,"radius":24,"obstacles":[["valley",30,0,8]],"expected":[1312,51,1261,2522]},
+    {"id":"G04","center":[0,0],"oldRadius":null,"radius":2,"obstacles":[["other",0,0,2]],"expected":[25,0,25,50]},
+    {"id":"G05","center":[-5,-5],"oldRadius":null,"radius":2,"obstacles":[["valley",-1,-5,1]],"expected":[25,0,25,50]},
+    {"id":"G06","center":[-5,-5],"oldRadius":null,"radius":2,"obstacles":[["valley",-2,-2,1]],"expected":[25,1,24,48]},
+    {"id":"G07","center":[0,0],"oldRadius":12,"radius":15,"obstacles":[["valley",18,-1,8]],"expected":[336,51,285,570]},
+    {"id":"G08","center":[0,0],"oldRadius":1,"radius":4,"obstacles":[["valley",4,0,1],["valley",-4,0,1]],"expected":[72,12,60,120]}
+  ]
+}

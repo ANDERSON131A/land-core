@@ -1,0 +1,36 @@
+{
+  "schemaVersion": 1,
+  "context": {"actorId":"me","spaceId":"valley","clock":"2026-01-08T00:00:00Z"},
+  "given": {
+    "policyVersion":"baseline-1", "revision":17, "available":5000,
+    "source":{"id":"T1","ownerId":"me","center":[0,0],"radius":5,"heldSince":"2026-01-01T00:00:00Z"},
+    "neighbor":{"id":"T2","ownerId":"Mika","center":[18,-1],"radius":8}
+  },
+  "intent":{"type":"EXPAND","territoryId":"T1","radius":12},
+  "preview":{
+    "code":"PARTIAL_AVAILABLE","quoteId":"test-quote-17","expiresAt":"2026-01-08T00:02:00Z",
+    "revision":17,"policyVersion":"baseline-1","box":[-12,-12,12,12],
+    "newCells":504,"purchasable":453,"conflicts":[{"targetId":"T2","box":[10,-9,12,7],"cells":51}],
+    "purchasingPower":1008,"purchaseCost":906,"reserved":0
+  },
+  "confirm":{
+    "type":"ConfirmTerritory","requestId":"test-expand-01","quoteId":"test-quote-17","expectedRevision":17,
+    "intent":{"type":"EXPAND","territoryId":"T1","radius":12}
+  },
+  "after":{
+    "code":"COMMITTED","revision":18,"owned":574,"frozen":51,"available":4094,
+    "events":["TerritoryExpanded","PurchaseBooked","ConflictDetected"],
+    "queries":[
+      {"actorId":"me","point":[9,0],"action":"BUILD","result":"ALLOW"},
+      {"actorId":"me","point":[10,0],"action":"BUILD","result":"DENY"},
+      {"actorId":"Mika","point":[10,0],"action":"BUILD","result":"ALLOW"}
+    ]
+  },
+  "mutations":[
+    {"change":"same request after commit","code":"COMMITTED","revision":18,"available":4094,"newEvents":0},
+    {"change":"same requestId but radius 13","code":"IDEMPOTENCY_CONFLICT","newEvents":0},
+    {"change":"initial available 950","code":"INSUFFICIENT_FUNDS","newEvents":0},
+    {"change":"confirm at 2026-01-08T00:02:00Z","code":"QUOTE_EXPIRED","newEvents":0},
+    {"change":"neighbor changed since preview","code":"STALE_REVISION","newEvents":0}
+  ]
+}

@@ -1,0 +1,22 @@
+{
+  "format":"Each step is [acceptedSequence,actor,unitPrice,quantity]. A new step replaces that actor's last bid. A zero quantity withdraws. Expected rows are [actor,won,paid,refund]. All actors eligible and funded.",
+  "lot":[10,-9,12,7],"floorPrice":1,
+  "cases":[
+    {
+      "id":"A01","steps":[[1,"me",3,51],[2,"Rin",4,21],[3,"Yuki",5,18],[4,"Nao",2,24],[5,"me",6,30],[6,"Nao",7,19],[7,"Rin",8,21],[8,"Yuki",8,18],[9,"me",9,22]],
+      "myProvisional":[51,30,12,12,30,30,11,0,22],
+      "expected":[["me",22,198,0],["Rin",21,168,0],["Yuki",8,64,80],["Nao",0,0,133]],"ownerIncome":430,"unallocated":0
+    },
+    {
+      "id":"A02","steps":[[1,"me",3,51],[2,"Yuki",4,21],[3,"Nao",5,18],[4,"Rin",2,24],[5,"me",6,30],[6,"Rin",7,19],[7,"Yuki",8,21],[8,"Nao",8,18],[9,"Rin",10,27]],
+      "expected":[["Rin",27,270,0],["Yuki",21,168,0],["Nao",3,24,120],["me",0,0,180]],"ownerIncome":462,"unallocated":0
+    },
+    {
+      "id":"A03","steps":[[1,"me",3,51],[2,"Nao",4,21],[3,"Rin",5,18],[4,"Yuki",2,24],[5,"me",6,30],[6,"Yuki",7,19],[7,"Nao",8,21],[8,"Rin",8,18],[9,"me",8,30]],
+      "expected":[["Nao",21,168,0],["Rin",18,144,0],["me",12,96,144],["Yuki",0,0,133]],"ownerIncome":408,"unallocated":0
+    },
+    {"id":"A04","steps":[[1,"Rin",6,10],[2,"me",4,7]],"expected":[["Rin",10,60,0],["me",7,28,0]],"ownerIncome":88,"unallocated":34},
+    {"id":"A05","steps":[[1,"me",3,51],[2,"Rin",6,21],[3,"me",0,0]],"expected":[["Rin",21,126,0]],"withdrawnRefund":153,"ownerIncome":126,"unallocated":30},
+    {"id":"A06","steps":[],"expected":[],"ownerIncome":0,"unallocated":51}
+  ]
+}
