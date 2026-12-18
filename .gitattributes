@@ -3,3 +3,7 @@
 *.json text eol=lf
 *.yml text eol=lf
 *.py text eol=lf
+gradlew text eol=lf
+*.bat text eol=crlf
+*.jar binary
+*.zip binary

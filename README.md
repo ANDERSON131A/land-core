@@ -2,7 +2,7 @@
 
 供遊戲共用的二維領地引擎。玩家用中心和半徑選地，先看圖、再確認。有衝突時，沒有爭議的部分可以先取得，重疊處保留原主權利並進入協商。部署者可選擇是否開放議價、離線代管或競標。
 
-**狀態**　`plan` 是開發前的規格基線，包含設計、範例、網頁原型及規劃資料檢查工具。尚無核心程式、JAR、API 服務或效能測試成果。網頁原型的試跑紀錄不能當作本引擎的驗收結果。
+**狀態**　`plan` 是規格基線，包含設計、範例、網頁原型及規劃資料檢查工具。`feat/core-foundation` 已完成 P0：Gradle 多模組骨架、依賴方向檢查、型別化 ID、錯誤碼、政策快照、時鐘與序號注入及測試資料載入器。尚無幾何、預覽、交易或 API 服務實作。網頁原型的試跑紀錄不能當作本引擎的驗收結果。
 
 ## 直接試玩
 
@@ -21,6 +21,19 @@ git switch -c feat/core-foundation plan
 ```
 
 若已在實作分支請沿用該分支。Windows 可使用 `py -3 tools/check_plan.py`。只有 `plan` 基線的交付包沒有預設遠端。
+
+## 建置與測試
+
+需求：JDK 21 以上（以 `--release 21` 編譯）與 Git；Gradle 9.9.4 由 wrapper 自動下載，發行檔 SHA-256 固定在 `gradle/wrapper/gradle-wrapper.properties`，依賴校驗值在 `gradle/verification-metadata.xml`。規格檢查另需 Python 3.10+，只用標準函式庫。
+
+| 動作 | Linux / macOS | Windows |
+|---|---|---|
+| 建置＋全部測試＋依賴方向檢查 | `./gradlew build` | `gradlew.bat build` |
+| 只跑依賴方向檢查 | `./gradlew checkModuleDeps` | `gradlew.bat checkModuleDeps` |
+| 清空重建 | `./gradlew clean build` | `gradlew.bat clean build` |
+| 規格資料檢查 | `python3 tools/check_plan.py` | `py -3 tools/check_plan.py` |
+
+模組依賴方向：land-domain、land-api 只能用標準函式庫；land-core 依賴兩者；land-memory 依賴 core；land-testkit 可依賴全部，並以 Jackson 讀取 JSON 範例。故意把 domain 指向其他模組會被 `checkModuleDeps` 拒絕。CI（`.github/workflows/ci.yml`）在 Linux 與 Windows 執行上述全部並上傳 JAR 與產物清單。
 
 ## 同一份判定，兩種部署
 

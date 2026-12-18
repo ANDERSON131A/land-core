@@ -14,3 +14,9 @@
 | D08 | 待決 | 公開授權、發布座標、託管位置及版本維護責任 | 對外發布前 |
 | D09 | 暫定 | 先做單方 BUILD 授權及明示雙方 scope，預設無跨地段保證。競標者須具備合格來源領地，首版一場所有投標者競逐同一完整地段 | 若需每人只願取得特定格，另行設計匹配規則 |
 | D10 | 暫定 | 倒數與資格採經過秒數，公告 2 天、離線 14 天和出價參數取自展示。持有 5 天可由部署者更改 | 政策預設值凍結前 |
+
+## P0 固定紀錄（2026-12-18）
+
+- D02 落地：Java 21 位元碼（`--release 21`，建置機需 JDK 21+）、Gradle 9.9.4 wrapper（發行檔 SHA-256 固定於 `gradle/wrapper/gradle-wrapper.properties`，依賴校驗值在 `gradle/verification-metadata.xml`）、JUnit 6.1.3。Namespace 為 `io.github.anderson131a.landcore.<module>`，Gradle 子專案即架構表的五個模組。Maven 或鎖定更舊 LTS 的替代方案未採用：wrapper 加校驗值已滿足可重現建置，若需變更於 P5 前重新評估。
+- 新增 D11（暫定）：land-testkit 以 Jackson 2.23.1 讀取 JSON 測試資料，其餘模組除測試框架外零外部依賴；核心不接觸 JSON，符合「JSON 僅作測試交換」。若 testkit 也要求零依賴，改寫最小解析器即可，不影響其他模組。
+- 時間注入採標準庫 `java.time.Clock`，不另訂 Clock port；ID 與序號注入為 land-core 的 `IdSource` 與 `Sequencer` port，land-memory 提供第一個確定性實作。
