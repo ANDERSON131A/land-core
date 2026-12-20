@@ -7,6 +7,9 @@ package io.github.anderson131a.landcore.api;
  */
 public enum ResultCode {
 
+    /** Preview succeeded without conflicts; no purchase has been made. */
+    AVAILABLE(false),
+
     /** Command committed exactly once; the returned data is the final receipt. */
     COMMITTED(false),
 

@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ANCRAFT · 領地模擬器</title>
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<header><div class="nav">
+<div class="navWrap"><div class="brand"><svg viewBox="0 0 36 40"><path fill="#87f4c0" d="M18 0 35 9 18 18 1 9Z"/><path fill="#41c999" d="M1 11 17 19.5V38L1 29Z"/><path fill="#239779" d="M35 11 19 19.5V38L35 29Z"/><path fill="#124435" d="m1 20 5 2.6v-4l4 2v5l7 3.7V38L1 29Z"/><path fill="#13332e" d="m19 27 5-2.7v3l5-2.5v-5l6-3V29l-16 9Z"/><path fill="#37b997" d="m11 8 4-2 4 2-4 2zm9 4 4-2 3 1.5-4 2z"/></svg>ANCRAFT</div><i class="divide"></i><h1>領地模擬器</h1></div>
+<div class="controls"><div class="row time"><i data-i="sun"></i><b id="day"></b><span id="clock"></span></div>
+<button id="play" class="icon"></button><div class="seg" id="speeds"><button data-speed="1">1×</button><button data-speed="5">5×</button><button data-speed="20">20×</button></div>
+<button id="step"><i data-i="skip"></i>+1 天</button></div>
+<div class="row buttons"><button id="tvBtn" title="全自動循環播放"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="2" y="4" width="20" height="14" rx="2"/><path d="M8 21h8M10 8l5 3-5 3Z"/></svg>全自動</button><button id="demoBtn" title="循環演示四個情境" class="mint"><i data-i="loop"></i><span class="hideMd">情境演示</span></button><button id="reset" title="重置與切換情境"><i data-i="reset"></i><span class="hideMd">重置</span></button><button id="settings" title="模擬規則"><i data-i="settings"></i><span class="hideMd">規則</span></button></div>
+</div></header>
+<main><div class="spread panel" id="demoBar" hidden><div><b class="mint" id="demoTitle"></b><div id="demoMsg"></div></div><button id="exitDemo">返回手動</button></div><div id="tvBar"><div class="row"><span class="chip group"><i class="dot"></i>全自動巡迴</span><select id="program" aria-label="全自動播放模式"><option value="full">議價＋競標</option><option value="auction">只看競標</option><option value="classic">原版協商</option></select><b id="round"></b><span class="sub" id="tvTime"></span></div><div class="row"><button id="repeatRound" class="marketOnly" title="重播本輪">重播</button><button id="skipStage" class="marketOnly">看競標</button><button id="nextStage">下一步</button><button id="screen" title="切換全螢幕"><i data-i="focus"></i>全螢幕</button><button id="exitTV">返回手動</button></div><div id="progress"><i></i></div></div>
+<div class="work">
+<section class="panel mapBox"><div class="view"><canvas id="map" aria-label="青川平原，點擊空地選址，點自己的領地擴張，拖曳移動地圖"></canvas>
+<div id="lotTime"></div><div id="lastOffers"></div><div class="float place"><i class="mint" data-i="map"></i>青川平原<i class="divide"></i><span class="mono" id="coords"></span></div>
+<div class="north">N<svg viewBox="0 0 20 24"><path fill="white" d="M10 1 1 22 10 17 19 22Z"/><path fill="#91a5ac" d="M10 1V17L19 22Z"/></svg></div>
+<div class="float hint"><i data-i="pointer"></i>點空地選址<span class="extra"> · 點自己的領地擴張</span> · 拖曳平移</div>
+<div class="float tools"><button class="icon" id="out" title="縮小"><i data-i="minus"></i></button><span id="zoom"></span><button class="icon" id="in" title="放大"><i data-i="plus"></i></button><i class="divide"></i><button class="icon" id="focus" title="定位選區"><i data-i="focus"></i></button></div></div>
+<div id="lotLegend"></div><div class="legend"><span><i class="sw" style="--c:#59f5bd"></i>我的領地</span><span><i class="sw" style="--c:#b9a2ff;background:linear-gradient(125deg,#b9a2ff 33%,#ffb160 33% 66%,#77c8ff 66%);border:0"></i>其他玩家</span><span><i class="sw dash" style="--c:#fff"></i>預覽範圍</span><span><i class="sw hatch"></i>爭議區</span><span><i class="sw" style="--c:#7ce6ff"></i>來案</span><span><i class="sw" style="--c:#ffd16e"></i>授權區</span></div>
+</section>
+<section id="tvPanel" class="panel"><div id="tvPhase"></div><h2 id="tvHead"></h2><p id="tvText"></p><div id="tvSteps"></div><div id="tvData"></div></section><section class="panel planner">
+<div class="spread"><h2 class="row"><i data-i="layers" class="mint"></i>領地規劃</h2><button id="lab" class="minor">議價實驗</button><span class="group wallet" title="可用金幣"><i data-i="coin"></i><span id="balance"></span></span></div>
+<div class="seg tabs"><button data-mode="new">新建</button><button data-mode="expand">擴張</button><button data-mode="manage">協商<span id="count"></span></button></div>
+<button id="inbox" hidden></button><div id="picker"><select id="plot" aria-label="選擇發起領地"></select></div>
+<div id="radiusBox"><div class="spread"><b>領地半徑</b><div class="steppers"><button id="less" title="減少半徑"><i data-i="minus"></i></button><strong id="rVal"></strong><button id="more" title="增加半徑"><i data-i="plus"></i></button></div></div>
+<input id="radius" type="range" aria-label="領地半徑"><div class="spread scale"><span id="low"></span><span id="high"></span></div></div>
+<div id="stats" class="details section"></div><div id="warning"></div><div id="manage"></div>
+<div id="action" class="action"><div class="spread"><span class="sub">本次費用</span><b class="amount gold group"><i data-i="coin"></i><span id="cost"></span></b></div><button class="primary wide" id="buy" disabled></button></div>
+</section></div>
+<section class="panel feed"><div class="spread feedtop"><div class="row"><i data-i="pulse" class="mint"></i><h2>模擬動態</h2><span class="online sub" id="status"></span></div><div class="group filters" id="filters"><button data-f="all" class="bare on">全部</button><button data-f="mine" class="bare">我的</button><button data-f="npc" class="bare">其他玩家</button><button data-f="deal" class="bare">協商</button></div></div><div id="logs" aria-live="polite"></div></section>
+</main>
+<dialog id="dialog"><div class="spread"><h2 id="title"></h2><button class="icon bare" id="close" aria-label="關閉"><i data-i="x"></i></button></div><div class="body" id="body"></div><div id="error"></div><div class="foot" id="foot"></div></dialog><div id="toast" hidden></div>
+<script src="state.js"></script>
+<script src="terrain.js"></script>
+<script src="view.js"></script>
+<script src="api.js"></script>
+<script src="ui.js"></script>
+<script src="market.js"></script>
+<script src="tv.js"></script>
+<script src="boot.js"></script>
+</body>
+</html>

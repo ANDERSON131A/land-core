@@ -14,6 +14,7 @@ import org.junit.jupiter.api.Test;
 class ResultCodeTest {
 
     private static final EnumSet<ResultCode> CONTRACT_CODES = EnumSet.of(
+            ResultCode.AVAILABLE,
             ResultCode.COMMITTED,
             ResultCode.PARTIAL_AVAILABLE,
             ResultCode.INVALID_INPUT,

@@ -14,13 +14,20 @@ public final class SequentialIdSource implements IdSource {
 
     private final ConcurrentMap<String, AtomicLong> counters = new ConcurrentHashMap<>();
 
+    /** Copy counters while the simulation is paused, for an isolated replay branch. */
+    public SequentialIdSource fork() {
+        var result = new SequentialIdSource();
+        counters.forEach((kind, value) -> result.counters.put(kind, new AtomicLong(value.get())));
+        return result;
+    }
+
     @Override
     public String next(String kind) {
         Objects.requireNonNull(kind, "kind");
         if (kind.isEmpty()) {
             throw new IllegalArgumentException("kind must not be empty");
         }
-        long sequence = counters.computeIfAbsent(kind, key -> new AtomicLong()).incrementAndGet();
-        return kind + "-" + String.format("%08d", sequence);
+        long sequence = counters.computeIfAbsent(kind, key -> new AtomicLong()).updateAndGet(Math::incrementExact);
+        return kind + "-" + String.format(java.util.Locale.ROOT, "%08d", sequence);
     }
 }

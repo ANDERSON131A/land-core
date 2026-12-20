@@ -2,5 +2,5 @@
 // Allowed dependencies: land-domain, land-api (docs/architecture.md).
 dependencies {
     api(project(":land-api"))
-    implementation(project(":land-domain"))
+    api(project(":land-domain"))
 }

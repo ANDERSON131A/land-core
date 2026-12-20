@@ -8,4 +8,6 @@ include(
     "land-core",
     "land-memory",
     "land-testkit",
+    "land-web",
+    "land-sqlite",
 )
