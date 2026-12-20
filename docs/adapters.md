@@ -14,6 +14,16 @@
 
 ## Minecraft 外殼
 
+2026-12-20：相鄰獨立專案 `land-purpur` 的 `LandObserver` 0.10.0 透過四個公開 JAR 和另建的 SQLite 介面卡接入。已核對的玩家、矩形與授權 CSV 可離線轉為設定。以 MONITOR 觀察放置、破壞、主手右鍵容器。`/landobserve status` 查統計，`effects` 查活塞、爆炸、水與熔岩、自動搬運的批次影響，`reload` 整批驗證後切換。
+
+`/landobserve audit` 比對有效設定與目前載入的世界 UUID。點燃、燒毀、火勢蔓延、實體改方塊、結構生長與施肥共用事件範圍解析。直接玩家採其 UUID，其他來源視為環境。實體替換非空方塊須同時通過 DESTROY 及 BUILD，生長事件按受影響清單整批判斷。
+
+`protection.yml` 預設 `enforce-worlds: []`。明列且已有核對矩形的世界才在 HIGHEST 攔截放置、破壞、容器、桶及上述環境事件。`/landobserve protection` 查世界與攔截次數，`here [玩家UUID]` 查腳下核心權限。回退及實機驗收見插件 README。
+
+`/landmarket` 每世界一個演練房，支援雙人議價與 2–8 人競標，另有 `landobserve.market` 權限。每房獨立使用記憶體帳本、虛擬時間及公開協商契約；只有合成地主使用演練離線證據。插件另用 `market.db` 保存座位、操作順序與個人收據，重啟後重播。斷線保留席位，`history` 只查本世界本人收據。
+
+`/landpreview` 提供選地地圖、試算和私人粒子牆，`follow` 跟隨玩家並提示跨界，`review` 可選一次性或私人 SQLite 演練，`ledger` 核對最近收據，`history` 分頁回看私人交易與演練地圖。`expand` 以最新地權計算差額，`grant` 按歷史收據範圍授權，`grants`、`check`、`revoke` 查詢及撤銷。`conflict` 使用獨立合成世界示範部分成交。演練帳本與保護清單獨立。MockBukkit 已從打包的插件載入驗證，尚待真實 Purpur 驗收。
+
 - 第一個目標環境是使用者的 Purpur 26.1.2。外殼打包時另驗證 API、JVM 與依賴版本。純核心不載入 Bukkit、Paper、GriefPrevention、Vault、LuckPerms 或封包庫。
 - 以世界識別和整數方塊 X/Z 對應核心。玩家無需設定 Y。GUI 可獨立完成所有操作，指令具備對等功能。選中心與半徑後在遊戲內虛擬地圖描出醒目邊框、衝突區、帳單和確認按鈕。取消與逾期不改動世界。
 - 持續可見的邊界沿用 WarnWall 的警示設計。四面向內、背面透視、交錯排列、行數自適應。白、紅、粉三層文字、亮度、縮放、間距及跟隨策略由外殼管理。逐玩家送虛擬顯示封包，不在世界生成永久實體。登出、切換世界、停用及重載須清理。

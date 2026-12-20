@@ -2,9 +2,17 @@
 
 供遊戲共用的二維領地引擎。玩家用中心和半徑選地，先看圖、再確認。有衝突時，沒有爭議的部分可以先取得，重疊處保留原主權利並進入協商。部署者可選擇是否開放議價、離線代管或競標。
 
-**狀態**　`plan` 是規格基線，包含設計、範例、網頁原型及規劃資料檢查工具。`feat/core-foundation` 已完成 P0：Gradle 多模組骨架、依賴方向檢查、型別化 ID、錯誤碼、政策快照、時鐘與序號注入及測試資料載入器。尚無幾何、預覽、交易或 API 服務實作。網頁原型的試跑紀錄不能當作本引擎的驗收結果。
+**狀態**　`land-web` 使用 Java 核心提供選地、擴張、協商、議價與競標。可查看[重播與原型差異](docs/reports/market-differences.md)。網頁沙盒保存在記憶體，服務重啟即重設。需要跨重啟保存的宿主可使用獨立的 [SQLite 轉接器](land-sqlite/README.md)。
 
-## 直接試玩
+在專案根目錄執行 `.\gradlew.bat :land-web:run`（Linux：`./gradlew :land-web:run`），開啟 <http://127.0.0.1:8080/>。若 Windows 的 `JAVA_HOME` 已失效且 PATH 有 JDK 21 以上版本，先在目前 PowerShell 執行 `Remove-Item Env:JAVA_HOME`。
+
+## 獨立嵌入
+
+執行 `.\gradlew.bat portableZip` 建立 `build/distributions/land-core-0.1.0-SNAPSHOT-portable.zip`。`python tools/check_distribution.py` 在獨立暫存目錄解壓、編譯消費端並執行，成功後在 ZIP 旁輸出 `.sha256`。詳見[套件使用與相容說明](docs/portable.md)。
+
+執行 `.\gradlew.bat stagePortable` 將 API、domain、core 與記憶體轉接器四個 JAR 放在 `build/portable/lib/`。再執行 `python tools/check_consumer.py`，在暫存目錄獨立編譯 [Java 範例](examples/consumer/Expand.java)，只開放 JVM 的 `java.base`，依 [expand.json](examples/contracts/expand.json) 驗證預覽、確認、重送、帳務、事件及權限。這一步不必啟動服務，也不需要 Gradle、遊戲或 JDBC 執行環境。完整 `tools/verify.sh` 已包含此項。
+
+## 離線原型（不連接核心）
 
 解壓或 clone 後，在瀏覽器開啟 [基礎互動版](prototypes/web/Ancraft-Land-Sim.html)、[議價競標版](prototypes/web/Ancraft-Land-Market.html) 或 [電視自動播放版](prototypes/web/Ancraft-Land-TV.html)。三個版本都能離線使用。詳見 [網頁原型操作與驗收對照](prototypes/web/README.md)。
 

@@ -2,7 +2,7 @@
 
 ## 依賴方向
 
-建議先用一個 repo 與少量模組。下表是預計建置產物，現在尚未存在。
+同一 repo 分模組建置。`checkModuleDeps` 檢查依賴方向，`checkPortableCore` 用 JDK 的 jdeps 檢查 api、domain、core 的編譯產物，拒絕未解析的類別及網路、SQL、檔案路徑、桌面 UI 或遊戲平台依賴。
 
 | 模組 | 允許依賴 | 責任 |
 |---|---|---|
@@ -11,11 +11,22 @@
 | land-core | domain、api | 編排命令、權限、版本檢查、交易與輸出 ports |
 | land-memory | core 與所需公開型別 | 首版記憶體交易、帳本、索引及時鐘接線 |
 | land-testkit | 以上模組 | 測試用虛擬時鐘、腳本玩家、案例載入、重放 |
-| 後續持久化 adapter | core、驅動 | 儲存實作、schema、遷移、恢復 |
+| land-web | api、core、memory、testkit | 本機 HTTP、沙盒組裝、畫面與操作；不重算規則 |
+| land-sqlite | core、SQLite JDBC | 儲存實作、schema、遷移、恢復 |
 
 若先以 package 實現，仍要測試依賴方向。禁止 domain 反向引用外殼和靜態單例。公開值物件不暴露可變集合、資料庫 session 或執行緒模型。由組裝程式注入相依，消費者只拿到命令與查詢入口。
 
 ## 實體與識別
+
+### 記憶體版接線與時序
+
+以 `MemoryStore`、注入的 `Clock`、`IdSource` 與 `Rules` 建立 `PurchaseEngine`。透過 `purchaseEngine.negotiations(Policy.defaults())` 取得共用交易的協商入口。確認購地傳回的版本與案件本身的版本用途不同；回覆案件時使用該案件的 `version`。重送同一操作沿用原 `RequestId`。
+
+平台依登入者選用 `inbox` 或 `outbox`，不公開全域案件、活動明細或排程器。同一時間先送活動與否決，再用 `scheduler.processDue(space)` 處理到期項目。離線證據不足時維持原保護。代管僅能修復；共建授權不移轉地權，也不自動授予開箱權限。
+
+連續觀測時由可信外殼呼叫 `observeThrough`，傳入下一個序號、前次 `observedThrough` 及本次截止時間。若中間曾失聯，改用當前時間作為新區間起訖，不能回填中斷區間。單純推進時鐘不構成離線證據。
+
+議價與競標預設關閉。展示時以 `purchaseEngine.negotiations(policy, MarketPolicy.showcase())` 建立協商入口，經 `market()` 操作市場。一般玩家從已確認衝突 `start`，不可將可信腳本的 `propose` 範圍直接開放給網頁。還價與同意須同時帶案件版本與報價版本；排程在觀測更新後開標與結算。
 
 | 型別 | 最少資料 | 變更邊界 |
 |---|---|---|

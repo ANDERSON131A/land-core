@@ -51,4 +51,52 @@
 
 ## 失敗包與驗收紀錄
 
+`MarketReplayTest` 檢查 A01–A03 的地主收入、未分配格數、收據列數、我的餘額及各投標人的排名、獲配、實付、退款。首次差異會將格式 2 的失敗包保存至 `land-testkit/build/reproducers/`。用 `MarketFailure.reproduce(Path.of("…json"))` 重播，亦可讀格式 1 的收入樣本。
+
+固定 T168 之前的購地、協商、離線觀測與開標，以隔離的記憶體快照重試。個人指標另固定該玩家最後一張標，避免以另一張標或缺席代替落標。逐筆刪除其餘標單，直到再刪任一可刪的標單都會改變實際值。保留虛擬小時、同秒順序、輪次、政策版本、指標、玩家、預期與實際值。重播驗證原序列及縮減序列都產生相同實際值；預期值是原測試斷言，並非縮減情境的獨立正確答案。只接受內建案例的子序列。
+
+```java
+// A01 的 Yuki 實際退款 80，故意提供不同期望值測試匯出。目標檔須不存在。
+var file = Path.of("refund.json");
+MarketFailure.capture(1, MarketFailure.Metric.REFUND, "Yuki", 79, file);
+var trace = MarketFailure.reproduce(file);
+```
+
+### 混合交易逐步對帳
+
+在根目錄執行 `./gradlew :land-testkit:mixedReplay`。每次在 `land-testkit/build/reports/mixed-replay/run-*/` 新建六份 JSON 腳本及六份 `*-frames.json` 報告。腳本格式 1 只接受 A01–A03 各兩種內建流程，載入時核對步驟與原始標單。每步記錄虛擬時間、交易動作、可用餘額總和、預留、購地入帳、差異及四處權限。個人預留 `actorHeld` 對應當步操作人，整體預留看 `audit.held`。
+
+`settle` 路徑 21 步，第 180 小時私人授權到期，第 192 小時結算。`return` 路徑 23 步，第 177 小時撤銷私人授權，第 191 小時地主回歸、取消競標並釋放預留。兩條路徑都在第 171 小時撤標，稍後重新出價。A01、A03 的先前議價授權保留；A02 拒絕議價。六條路徑終局購地入帳皆為 1,148，預留皆為 0。
+
+`MixedReplay.step()` 推進一個腳本步驟並用起始餘額對帳。`checkpoint()` 配合相同儲存快照可用 `resume` 續播。若程序已結束，`MixedReplay.recover(store, MixedReplay.read(path))` 先在獨立記憶體重播，找到與持久世界完全一致的步驟才接回原儲存；找不到則拒絕。分支尚未分歧時需由呼叫端提供預定腳本。這是測試工具，並非任意交易途中斷電的恢復協定。
+
+### 混合交易隨機壓力與縮減
+
+```powershell
+.\gradlew.bat :land-testkit:mixedStress -Pseed=808 -Prounds=10000
+.\gradlew.bat :land-testkit:mixedStress "-PstressTrace=land-testkit/build/reproducers/你的失敗包.json"
+```
+
+`MixedStress` 按連續種子選擇 A01–A03 的混合開局，重用第 168 小時的不可變快照。每局獨立分支，隨機產生 12–32 筆出價、改標、撤標、低於底價或資金不足的指令。偶數種子結算，奇數種子讓地主在第 191 小時回歸。每步以獨立的有效標清單、穩定排序及整數計算核對排名、支付、退款、餘額和預留；拒絕時核對完整世界未改變。終局按 z 再 x 列舉 51 格，核對四名投標人和地主的建造、破壞、開箱權限。詳見[負載實測](reports/portable-load.md)。
+
+首個比對差異會停止執行並在 `land-testkit/build/reproducers/` 建立 `mixed-*.json`。固定第 168 小時以前的購地、授權、議價和開標，以及地主是否回歸。逐筆刪除後續操作，只有相同操作索引、主體、欄位、預期值與實際值都保留才接受刪除。索引 −1 為開標、−2 為終局。重播會以種子重新生成原始輸入，檢查縮減序列是有序子序列，再各自重現同一差異。這是單筆刪除最小化，不保證全局最短，也不縮減 JVM 例外或任意外部腳本。
+
+### 跨儲存隨機對照與故障恢復
+
+```powershell
+.\gradlew.bat :land-testkit:storeStress -Pseed=808 -Prounds=60
+```
+
+一般 `test` 跑六局；獨立任務預設 60 局，失敗時使用訊息中的種子和 `-Prounds=1` 單局重現。每局先用 `MixedStress` 的獨立模型核對種子，再用同一組輸入比對記憶體與 SQLite 的指令結果、虛擬時刻、序號與完整世界。開標前由兩個儲存各自跑完腳本，SQLite 複用已關閉的開標資料庫副本。中途依種子選取一個重開點。
+
+只在測試用暫存資料庫安裝 `AFTER UPDATE` 觸發器。先在結算或地主回歸取消寫入時中止交易，驗證原狀態及訂閱游標，移除觸發器、重開並從先前的模擬器檢查點重試。再讓訂閱者收到事件後的游標更新失敗，重開時核對重送頁面與原頁完全相同，按 `eventId` 去重後順序須與記憶體事件一致。測試保留程序內的時鐘與 ID 檢查點，並未模擬作業系統斷電。
+
+### 購地與擴張重播
+
+在根目錄執行 `./gradlew :land-testkit:test --tests '*PurchaseReplayTest'`。`PurchaseReplay.run(tape, store)` 在空白世界依序執行新建及擴張。`Tape` 格式 1 保存規則版本、起始 UTC 時間、世界、版本、帳戶、初始正方形與操作。每步使用從起始點算起的絕對秒數，同秒按清單順序；`request` 為 null 表示預覽，確認以 `quote` 別名引用本輪實際報價。`territory` 為 null 表示新建。
+
+`expand.json` 主流程及五個變體逐步比對結果碼、世界版本、餘額、扣款、事件增量及狀態是否改變，SQLite 重開後再比對完整世界。測試亦以過期後的新引擎重送原請求，驗證持久收據。鄰地變更由鄰居完成一次擴張觸發。
+
+最終結果碼不符時，案例測試將原始指令及縮減序列輸出到 `land-testkit/build/reproducers/expand-*.json`。`PurchaseReplay.capture(tape, expectedCode, file)` 固定最後一步，逐步刪除不影響最後觀測值的操作，保留必要報價。`PurchaseReplay.reproduce(file)` 在兩個全新記憶體世界分別核對原始及縮減結果。單純的 SQLite 差異由對照測試報告，不會當成可在記憶體重現的錯誤。
+
 保存去識別化快照、command log、虛擬時刻、ID 序列、policy digest、預期及實際摘要、重現命令。禁止保存真實帳號憑證。每次修正先加入紅燈案例，再跑相關回歸與完整一致性核對。記錄測試 ID、執行工具、耗時、錯誤數、峰值資源、失敗輸入及限制。
