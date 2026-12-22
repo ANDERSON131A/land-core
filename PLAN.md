@@ -7,6 +7,7 @@
 - [x] 第一階段 M1：2026-12-20 `sh tools/verify.sh` 完整建置，38 測試通過，零略過。Edge 桌面及手機尺寸驗證選地、預覽、確認、查詢：453 格取得、51 格凍結、906 扣款，未含協商收入時餘額 3,852。
 - [x] 第一階段 M2：P2.3、P3、W1 與協商頁面；驗證公告期、離線保護及腳本鄰居。模擬器已補逐時觀測，代管情境回歸通過。
 - [x] 第一階段 M3：P4、W2–W4；記憶體重播、競標結算與原型差異報告。展示採預設政策，未提供自訂政策編輯。
+- [x] 前端重製（W5/W6，2026-12-22）：Vite + Preact 完整版（[D16](docs/decisions/README.md)、[行為規格](docs/web-spec.md)）。對齊原型並補齊確認對話框、鄰居檢視、收件夾定位、頭像動畫、Wake Lock、改標追蹤；政策覆寫（伺服器 Sandbox/Simulation）、事件增量、請求批次與 debounce。核心互動均走正式入口。
 - [x] 第二階段：P5、P6 其餘部分，SQLite 與記憶體契約等價（P7.1 的隔離對照實驗與 Purpur 實機負載留待第三階段）。
 - [ ] 第三階段：P7 其餘部分，壓力測試及獨立 Minecraft 外殼。
 
@@ -108,6 +109,7 @@ P7.3：獨立 `land-purpur` 0.10.0 已加入按世界試行保護、世界清單
 | 工作 | 提交 | 執行命令 | 測試結果與證據位置 | 未完成或風險 |
 |---|---|---|---|---|
 | P2.4 自有重疊與合併（D15） | 958ff95（feat/core-foundation） | ./gradlew :land-memory:test；sh tools/verify.sh | 5 個新案例：計價與門檻排除、衝突＋自有重疊合併報價、包住兩塊一次吸收且 heldSince 保留、有效授權跳過合併/過期授權照常合併；125 測試零失敗 | 相鄰（共邊）合併成矩形需多方形模型，另案 |
+| 前端重製（Vite+Preact，D16） | 501088c（feat/core-foundation） | `npm run build`（land-web/client）；`sh tools/verify.sh`；Edge 實測 | 24 套件 125 測試全綠＋ApiTest 政策覆寫 3 案例；瀏覽器：453/51/906、自有重疊不計費合併（TerritoryMerged）、政策 ×3 報價 363、TV 原主收入 430、核心章鎖步 v407/事件 37、重整重連、sessionStorage 不可用時自動退記憶體 | 建置產物 commit 入庫（D16）；需要 Node 僅在改前端時 |
 | 規劃基線 | plan | python3 tools/check_plan.py | 僅驗證文件與範例 | P0–P7 尚未開始 |
 | P0.1–P0.3 | bdfc2d7（feat/core-foundation） | `./gradlew build checkModuleDeps --rerun-tasks`；`python tools/check_plan.py` | 7 套件 21 測試全過（含最小 consumer 與 geometry.json 載入）；故意加 land-domain→land-api 被 checkModuleDeps 拒絕；wrapper 發行檔與依賴校驗值已固定 | 託管 CI 已依 D12 移除、改本機驗證（見後列）；land-core 目前未用到 domain（P1 才引入） |
 | P0.2 修訂：改本機驗證 | faffd29 | `sh tools/verify.sh` | EXIT=0：check_plan 4 項 OK、建置成功、checkModuleDeps 通過、5 個 JAR 清單產出於 build/manifest/artifacts-manifest.txt；腳本會繞過失效的 JAVA_HOME 與 Windows python3 stub | 乾淨環境重現需另在無 Gradle 快取的機器驗證 |
