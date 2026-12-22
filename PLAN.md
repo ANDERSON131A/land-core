@@ -33,6 +33,7 @@
 - [x] P2.1　記憶體交易、唯一請求、帳戶與購地對手帳、領地版本、事件序號。單一世界先序列化命令，測試兩人搶同一格。
 - [x] P2.2　實作確認、完整購買力門檻及部分擴張。報價失效時重算並要求重新確認。加入 owned、frozen、grant 三類查詢與 Can。
 - [x] P2.3　加入授權與撤銷，禁止跨世界、越權及轉授。完成時間驅動與請求重放基礎，準備受信任的活動紀錄入口。
+- [x] P2.4　自有重疊可設置（[D15](docs/decisions/README.md)）：與自己其他領地重疊的格子不計費、不計入完整購買力門檻、不凍結；確認的方形完全包住同主領地時自動合併（TerritoryMerged，保留最早 heldSince），被併領地有未決案件或有效授權時依 D05 跳過合併、兩塊並存。
 
 **出口**　[合約範例](examples/contracts/expand.json) 全程通過。驗證餘額 950 拒絕、5,000 成功、重送零副作用、過期預覽不扣款。這是第一個適合展示給專案主人的里程碑。
 
@@ -106,6 +107,7 @@ P7.3：獨立 `land-purpur` 0.10.0 已加入按世界試行保護、世界清單
 
 | 工作 | 提交 | 執行命令 | 測試結果與證據位置 | 未完成或風險 |
 |---|---|---|---|---|
+| P2.4 自有重疊與合併（D15） | 958ff95（feat/core-foundation） | ./gradlew :land-memory:test；sh tools/verify.sh | 5 個新案例：計價與門檻排除、衝突＋自有重疊合併報價、包住兩塊一次吸收且 heldSince 保留、有效授權跳過合併/過期授權照常合併；125 測試零失敗 | 相鄰（共邊）合併成矩形需多方形模型，另案 |
 | 規劃基線 | plan | python3 tools/check_plan.py | 僅驗證文件與範例 | P0–P7 尚未開始 |
 | P0.1–P0.3 | bdfc2d7（feat/core-foundation） | `./gradlew build checkModuleDeps --rerun-tasks`；`python tools/check_plan.py` | 7 套件 21 測試全過（含最小 consumer 與 geometry.json 載入）；故意加 land-domain→land-api 被 checkModuleDeps 拒絕；wrapper 發行檔與依賴校驗值已固定 | 託管 CI 已依 D12 移除、改本機驗證（見後列）；land-core 目前未用到 domain（P1 才引入） |
 | P0.2 修訂：改本機驗證 | faffd29 | `sh tools/verify.sh` | EXIT=0：check_plan 4 項 OK、建置成功、checkModuleDeps 通過、5 個 JAR 清單產出於 build/manifest/artifacts-manifest.txt；腳本會繞過失效的 JAVA_HOME 與 Windows python3 stub | 乾淨環境重現需另在無 Gradle 快取的機器驗證 |
