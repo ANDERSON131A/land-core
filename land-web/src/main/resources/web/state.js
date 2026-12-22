@@ -20,5 +20,12 @@ function applyState(data){
  }));
  plots=lands.filter(p=>p.mine);
  selected=data.territoryId||plots.find(p=>p.id===selected)?.id||plots[0]?.id;
+ renderCoreChip();
  dirty=true;
+}
+
+// 每次伺服器回應都更新：全自動的每個階段、每筆出價與結算都是核心重算的結果。
+function renderCoreChip(){
+ const text=`核心 v${game.revision} · 事件 ${game.events.length} · 沙盒 ${game.id.slice(0,8)}`;
+ all('.coreChip').forEach(el=>el.textContent=text);
 }
