@@ -4,7 +4,7 @@
 
 import { terrain, paintTerrain, T } from './terrain.js';
 import { W, H } from '../constants.js';
-import { theme } from '../theme.js';
+import { theme, playerColors } from '../theme.js';
 import { lands, quote, game, mode, center, hover, demo, inspect } from '../store.js';
 
 paintTerrain();
