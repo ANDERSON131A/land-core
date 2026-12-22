@@ -43,7 +43,10 @@ def policy(name):
 
 
 def links():
+    skip = ("node_modules", "build")
     for page in ROOT.rglob("*.md"):
+        if any(part in skip for part in page.relative_to(ROOT).parts):
+            continue  # vendored dependencies are not project documentation
         text = page.read_text(encoding="utf-8")
         require(text.count("```") % 2 == 0, f"unclosed fence in {page}")
         for target in re.findall(r"\]\(([^)]+)\)", text):

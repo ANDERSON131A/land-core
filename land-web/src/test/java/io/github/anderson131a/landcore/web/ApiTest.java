@@ -36,9 +36,9 @@ class ApiTest {
         var replay = post(url + "/commands", command);
         assertEquals(receipt.required("receiptRevision"), replay.required("receiptRevision"));
         assertEquals(3852, replay.required("balance").intValue());
-        assertTrue(initial.required("events").isEmpty(), "private activity must not be published");
-        var events = result.required("events");
-        var cursor = events.get(events.size() - 2).required("sequence").longValue();
+        assertFalse(initial.has("events"), "state must not embed the full event list");
+        var allEvents = api.route("GET", url + "/events?after=0", "").body();
+        var cursor = allEvents.get(allEvents.size() - 2).required("sequence").longValue();
         var tail = api.route("GET", url + "/events?after=" + cursor, "").body();
         assertEquals(1, tail.size());
         assertEquals("ConflictDetected", tail.get(0).required("type").asText());
@@ -49,8 +49,33 @@ class ApiTest {
             var rects = layer.required(layer.required("mine").asBoolean() ? "frozen" : "owned");
             assertEquals(1, rects.get(0).required("w").intValue());
         }
+        assertEquals("KIND", layers.get(0).required("trait").asText());
+        assertFalse(layers.get(1).has("trait"));
         assertEquals(200, api.route("DELETE", url, "").status());
         assertEquals(404, api.route("GET", url, "").status());
+    }
+
+    @Test void policyOverridesFollowTheSandboxAndValidate() {
+        assertEquals(400, api.route("POST", root, "{\"policy\":{\"maxRadius\":200}}").status());
+        assertEquals(400, api.route("POST", root, "{\"policy\":{\"earlyMode\":\"SOFT\"}}").status());
+        assertEquals(400, api.route("POST", root, "{\"policy\":{\"bargaining\":\"yes\"}}").status());
+        var game = post(root, """
+                {"scenario":"empty","policy":{"pricePerCell":3,"maxRadius":10,"minHoldDays":2,
+                 "earlyMode":"EARLY_VETO","noticeDays":1,"caretakerDays":7,"bargaining":true,
+                 "auction":true,"floorPrice":2,"offlineDays":10,"windowHours":24,
+                 "partialExpansion":true,"requireFullPurchasingPower":false}}
+                """);
+        String url = root + "/" + game.required("id").asText();
+        assertEquals(3, game.required("pricePerCell").intValue());
+        assertEquals(10, game.required("maxRadius").intValue());
+        assertEquals(2, game.required("minHoldDays").intValue());
+        assertEquals("EARLY_VETO", game.required("earlyMode").asText());
+        var quote = post(url + "/preview", "{\"x\":0,\"z\":0,\"radius\":5}");
+        assertEquals(121, quote.required("newCells").intValue());
+        assertEquals(363, quote.required("purchaseCost").intValue());
+        assertEquals(363, quote.required("purchasingPower").intValue());
+        var tooFar = post(url + "/preview", "{\"x\":0,\"z\":0,\"radius\":12}");
+        assertEquals("OUT_OF_BOUNDS", tooFar.required("code").asText());
     }
 
     @Test void staleAndReusedRequestsCannotChargeAgain() {

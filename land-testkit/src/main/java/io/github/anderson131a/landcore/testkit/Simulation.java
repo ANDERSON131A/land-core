@@ -27,6 +27,8 @@ public final class Simulation {
     private final String scene;
     private final PurchaseStore store;
     public final boolean bargaining;
+    final boolean lab;
+    public final MarketPolicy marketPolicy;
     private final List<ScriptedPlayer> players;
     public final PurchaseEngine engine;
     public final NegotiationEngine negotiations;
@@ -63,7 +65,12 @@ public final class Simulation {
     }
 
     public Simulation(PurchaseStore store, String scene, boolean ambient) {
-        this(store, scene, ambient, null);
+        this(store, scene, ambient, null, PolicyOverrides.none());
+    }
+
+    /** Same game with policy overrides applied on top of the scene defaults. */
+    public Simulation(PurchaseStore store, String scene, boolean ambient, PolicyOverrides overrides) {
+        this(store, scene, ambient, null, overrides == null ? PolicyOverrides.none() : overrides);
     }
 
     /** Snapshot of a paused game; restoring it replays the same future from the same store state. */
@@ -77,20 +84,23 @@ public final class Simulation {
     }
 
     Simulation(PurchaseStore store, Checkpoint checkpoint) {
-        this(store, checkpoint.scene(), checkpoint.ambient(), Objects.requireNonNull(checkpoint));
+        this(store, checkpoint.scene(), checkpoint.ambient(), Objects.requireNonNull(checkpoint), PolicyOverrides.none());
     }
 
-    private Simulation(PurchaseStore store, String scene, boolean ambient, Checkpoint checkpoint) {
+    private Simulation(PurchaseStore store, String scene, boolean ambient, Checkpoint checkpoint,
+                       PolicyOverrides overrides) {
         this.store = store;
         this.scene = scene;
-        bargaining = Set.of("offer", "incoming", "auction", "replay").contains(scene);
+        bargaining = Set.of("offer", "incoming", "auction", "replay").contains(scene)
+                || Boolean.TRUE.equals(overrides.bargaining());
+        lab = Set.of("offer", "incoming", "auction").contains(scene);
         this.ambient = ambient && !bargaining;
         random = new SeededRandom(checkpoint != null ? checkpoint.rng() : 808);
         boolean showcase = scene.equals("replay");
         boolean offline = showcase || scene.equals("auction");
         clock = new MutableClock(checkpoint != null ? checkpoint.time() : START.minus(offline ? 15 : 4, ChronoUnit.DAYS));
-        rules = checkpoint != null ? checkpoint.rules() : new Rules(showcase ? "showcase-1" : "market-1",
-                1, showcase ? 128 : 24, 2, true, true, 120, Optional.of(Region.rectangle(-61, -40, 61, 40)), Region.empty());
+        rules = checkpoint != null ? checkpoint.rules() : overrides.applyRules(new Rules(showcase ? "showcase-1" : "market-1",
+                1, showcase ? 128 : 24, 2, true, true, 120, Optional.of(Region.rectangle(-61, -40, 61, 40)), Region.empty()));
         boolean veto = scene.equals("veto");
         var trait = switch (scene) {
             case "away", "auction", "replay" -> AWAY;
@@ -102,16 +112,18 @@ public final class Simulation {
                 new ScriptedPlayer(new ActorId("Kuro"), FIRM), new ScriptedPlayer(new ActorId("Sora"), AWAY));
         engine = new PurchaseEngine(store, clock, kind -> kind + "-" + ++sequence, rules);
         policy = checkpoint != null ? checkpoint.policy()
-                : veto ? new Policy("market-veto", true, 5, EarlyMode.EARLY_VETO, 2, 24, true, true, 14)
+                : overrides.applyPolicy(veto ? new Policy("market-veto", true, 5, EarlyMode.EARLY_VETO, 2, 24, true, true, 14)
                 : showcase ? new Policy("showcase-1", true, 5, EarlyMode.STRICT, 2, 24, true, true, 14)
-                : Policy.defaults();
+                : Policy.defaults());
+        marketPolicy = checkpoint != null ? checkpoint.marketPolicy()
+                : overrides.applyMarket(bargaining ? MarketPolicy.showcase() : MarketPolicy.defaults());
         if (checkpoint != null) {
             if (!store.read(SPACE).equals(checkpoint.world())) throw new IllegalArgumentException("wrong replay fork");
             sequence = checkpoint.sequence();
-            negotiations = engine.negotiations(policy, checkpoint.marketPolicy());
+            negotiations = engine.negotiations(policy, marketPolicy);
             return;
         }
-        negotiations = bargaining ? engine.negotiations(policy, MarketPolicy.showcase()) : engine.negotiations(policy);
+        negotiations = engine.negotiations(policy, marketPolicy);
         var lands = new ArrayList<Territory>();
         lands.add(plot("Mika", 18, -1, 8, 36));
         lands.add(plot("Kuro", -24, -10, 7, 22));
@@ -131,7 +143,7 @@ public final class Simulation {
         observeOffline();
         for (var p : players) if (p.trait() != AWAY) activity(p, Presence.ONLINE);
         if (scene.equals("invite")) players.getFirst().propose(this);
-        if (bargaining && !showcase) MarketReplay.openLab(this, scene);
+        if (lab) MarketReplay.openLab(this, scene);
     }
 
     private static Territory plot(String owner, long x, long z, long radius, int days) {
@@ -142,6 +154,12 @@ public final class Simulation {
     RequestId request() { return new RequestId("script-" + ++sequence); }
     public Instant now() { return clock.instant(); }
     public long hour() { return ChronoUnit.HOURS.between(START, now()); }
+
+    /** Scripted trait of a seeded actor, e.g. KIND; null for anyone else. Presentation only. */
+    public String trait(ActorId actor) {
+        return players.stream().filter(p -> p.actor().equals(actor))
+                .map(p -> p.trait().name()).findFirst().orElse(null);
+    }
 
     /** Trusted scenario action, not a user-selected actor or timestamp. */
     public void ownerReturns() {

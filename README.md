@@ -43,6 +43,10 @@ git switch -c feat/core-foundation plan
 
 模組依賴方向：land-domain、land-api 只能用標準函式庫；land-core 依賴兩者；land-memory 依賴 core；land-testkit 可依賴全部，並以 Jackson 讀取 JSON 範例。故意把 domain 指向其他模組會被 `checkModuleDeps` 拒絕。一次跑完規格檢查、建置、測試、依賴方向檢查並產出 JAR 產物清單（`build/manifest/artifacts-manifest.txt`）：`sh tools/verify.sh`（Windows 建議在 Git Bash 執行）。本專案不使用託管 CI，驗證在本機執行（見[決策紀錄](docs/decisions/README.md) D12）。
 
+### 網頁（land-web）
+
+本機展示板：`gradlew.bat :land-web:run`（Linux 為 `./gradlew :land-web:run`）後開啟 `http://127.0.0.1:8080`，所有規則由核心即時計算。前端原始碼在 `land-web/client`（Vite + Preact，行為基線見[網頁行為規格](docs/web-spec.md)）；建置產物已 commit，日常建置與驗證不需要 Node。改前端時：`cd land-web/client && npm install && npm run dev`（熱更新，API 代理到 8080）或 `npm run build` 產出至 `resources/webapp` 後重啟服務。
+
 ## 同一份判定，兩種部署
 
 ```mermaid

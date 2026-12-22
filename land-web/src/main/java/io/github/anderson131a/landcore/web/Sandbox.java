@@ -12,6 +12,7 @@ import io.github.anderson131a.landcore.memory.MemoryStore;
 import io.github.anderson131a.landcore.core.NegotiationEngine.*;
 import io.github.anderson131a.landcore.testkit.Simulation;
 import io.github.anderson131a.landcore.testkit.MarketReplay;
+import io.github.anderson131a.landcore.testkit.PolicyOverrides;
 import static io.github.anderson131a.landcore.testkit.Simulation.*;
 import java.time.temporal.ChronoUnit;
 import java.util.LinkedHashMap;
@@ -33,7 +34,7 @@ final class Sandbox {
     // Keep the original command available for engine replay even after preview eviction.
     private final Map<QuoteId, Pending> committed = new LinkedHashMap<>();
 
-    Sandbox(String id, String scenario, String program, int round) {
+    Sandbox(String id, String scenario, String program, int round, PolicyOverrides overrides) {
         this.id = id;
         if (round < 1 || !java.util.Set.of("manual", "classic", "demo", "full", "auction").contains(program))
             throw new IllegalArgumentException("program");
@@ -44,7 +45,7 @@ final class Sandbox {
         if (program.equals("demo") && !java.util.Set.of("east", "empty", "veto", "away", "invite").contains(scenario))
             throw new IllegalArgumentException("scenario");
         this.scenario = marketTour ? "replay" : program.equals("classic") ? "empty" : scenario;
-        sim = new Simulation(new MemoryStore(), this.scenario, program.equals("manual"));
+        sim = new Simulation(new MemoryStore(), this.scenario, program.equals("manual"), overrides);
         replay = marketTour ? new MarketReplay(sim, round) : null;
         if (program.equals("auction")) {
             stage = 5;
@@ -83,9 +84,12 @@ final class Sandbox {
         result.put("hour", sim.hour()).put("now", sim.now().toString()).put("scenario", scenario)
                 .put("program", program).put("stage", stage).put("round", round)
                 .put("minHoldDays", sim.policy.minHoldDays()).put("noticeDays", sim.policy.noticeDays())
-                .put("earlyMode", sim.policy.earlyMode().name()).put("caretakerDays", sim.policy.caretakerDays());
+                .put("earlyMode", sim.policy.earlyMode().name()).put("caretakerDays", sim.policy.caretakerDays())
+                .put("auctionEnabled", sim.marketPolicy.auctions())
+                .put("partialExpansion", rules.partialExpansion())
+                .put("requireFullPurchasingPower", rules.requireFullPurchasingPower());
+        result.put("eventCount", events(0).size());
         result.set("lands", map(Map.of()));
-        result.set("events", events(0));
         result.put("bargaining", sim.bargaining).put("held", sim.negotiations.market().held(SPACE, ME));
         result.set("auctions", standings());
         if (replay != null && stage == 2) result.put("sellerAsk", MarketReplay.SELLER_ASK);
@@ -191,6 +195,8 @@ final class Sandbox {
                     .put("mine", t.owner().equals(ME)).put("x", t.x()).put("z", t.z()).put("r", t.radius())
                     .put("area", t.owned().area()).put("days", ChronoUnit.DAYS.between(t.heldSince(), sim.now()));
             sim.negotiations.activity(SPACE, t.owner()).ifPresent(a -> layer.put("presence", a.presence().name()));
+            var scriptedTrait = sim.trait(t.owner());
+            if (scriptedTrait != null) layer.put("trait", scriptedTrait);
             var conflicts = layer.putArray("conflicts");
             var unresolved = new LinkedHashMap<TerritoryId, Region>();
             for (var conflict : t.conflicts()) unresolved.merge(conflict.targetId(), conflict.region(), Region::union);

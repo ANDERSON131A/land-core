@@ -4,6 +4,7 @@ import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import io.github.anderson131a.landcore.testkit.PolicyOverrides;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.UUID;
@@ -25,6 +26,46 @@ final class Api {
         return body.path(key).textValue();
     }
 
+    /** Optional per-sandbox policy overrides; unknown or mistyped fields are rejected. */
+    private static PolicyOverrides overrides(JsonNode node) {
+        if (!node.isObject()) throw new IllegalArgumentException("policy");
+        return new PolicyOverrides(
+                optionalLong(node, "pricePerCell"),
+                optionalLong(node, "maxRadius"),
+                optionalLong(node, "minHoldDays"),
+                optionalText(node, "earlyMode"),
+                optionalLong(node, "noticeDays"),
+                optionalLong(node, "caretakerDays"),
+                optionalBool(node, "bargaining"),
+                optionalBool(node, "auction"),
+                optionalLong(node, "offlineDays"),
+                optionalLong(node, "windowHours"),
+                optionalLong(node, "floorPrice"),
+                optionalBool(node, "partialExpansion"),
+                optionalBool(node, "requireFullPurchasingPower"));
+    }
+
+    private static Long optionalLong(JsonNode node, String key) {
+        JsonNode value = node.get(key);
+        if (value == null || value.isNull()) return null;
+        if (!value.isIntegralNumber() || !value.canConvertToLong()) throw new IllegalArgumentException(key);
+        return value.longValue();
+    }
+
+    private static String optionalText(JsonNode node, String key) {
+        JsonNode value = node.get(key);
+        if (value == null || value.isNull()) return null;
+        if (!value.isTextual()) throw new IllegalArgumentException(key);
+        return value.textValue();
+    }
+
+    private static Boolean optionalBool(JsonNode node, String key) {
+        JsonNode value = node.get(key);
+        if (value == null || value.isNull()) return null;
+        if (!value.isBoolean()) throw new IllegalArgumentException(key);
+        return value.booleanValue();
+    }
+
     static long number(JsonNode body, String key) {
         JsonNode value = body.path(key);
         if (!value.isIntegralNumber() || !value.canConvertToLong()) throw new IllegalArgumentException(key);
@@ -43,7 +84,8 @@ final class Api {
                 String id = UUID.randomUUID().toString();
                 var game = new Sandbox(id, body.has("scenario") ? text(body, "scenario") : "east",
                         body.has("program") ? text(body, "program") : "manual",
-                        body.has("round") ? Math.toIntExact(number(body, "round")) : 1);
+                        body.has("round") ? Math.toIntExact(number(body, "round")) : 1,
+                        body.has("policy") ? overrides(body.get("policy")) : PolicyOverrides.none());
                 games.put(id, game);
                 if (games.size() > 64) games.pollFirstEntry();
                 return new Response(200, game.state());

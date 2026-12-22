@@ -14,3 +14,4 @@ __pycache__/
 *.log
 *.sqlite*
 session-*.md
+land-web/client/node_modules/

@@ -5,12 +5,18 @@ import com.sun.net.httpserver.HttpServer;
 import java.io.IOException;
 import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
-import java.util.Set;
+import java.util.Locale;
+import java.util.Map;
 
-/** Loopback-only, in-memory demonstration. */
+/** Loopback-only, in-memory demonstration. Static assets come from the built webapp. */
 public final class LandWeb {
-    private static final Set<String> FILES = Set.of("/index.html", "/app.css", "/terrain.js",
-            "/view.js", "/state.js", "/api.js", "/ui.js", "/market.js", "/tv.js", "/boot.js");
+    private static final Map<String, String> TYPES = Map.ofEntries(
+            Map.entry(".html", "text/html"), Map.entry(".js", "text/javascript"),
+            Map.entry(".mjs", "text/javascript"), Map.entry(".css", "text/css"),
+            Map.entry(".json", "application/json"), Map.entry(".map", "application/json"),
+            Map.entry(".svg", "image/svg+xml"), Map.entry(".png", "image/png"),
+            Map.entry(".ico", "image/x-icon"), Map.entry(".woff", "font/woff"),
+            Map.entry(".woff2", "font/woff2"), Map.entry(".txt", "text/plain"));
     private final Api api = new Api();
 
     public static void main(String[] args) throws IOException {
@@ -33,13 +39,7 @@ public final class LandWeb {
                 exchange.sendResponseHeaders(403, -1);
                 return;
             }
-            if (method.equals("GET") && FILES.contains(path)) {
-                String type = path.endsWith(".js") ? "text/javascript" :
-                        path.endsWith(".css") ? "text/css" : "text/html";
-                try (var stream = LandWeb.class.getResourceAsStream("/web" + path)) {
-                    send(exchange, 200, type, stream.readAllBytes());
-                }
-            } else if (path.startsWith("/api/")) {
+            if (path.startsWith("/api/")) {
                 byte[] bytes = exchange.getRequestBody().readNBytes(8193);
                 if (bytes.length > 8192) {
                     exchange.sendResponseHeaders(413, -1);
@@ -54,8 +54,27 @@ public final class LandWeb {
                 }
                 send(exchange, response.status(), "application/json",
                         response.body().toString().getBytes(StandardCharsets.UTF_8));
-            } else {
+                return;
+            }
+            if (!method.equals("GET")) {
+                exchange.sendResponseHeaders(405, -1);
+                return;
+            }
+            // Static assets resolve inside /webapp only. Whitelisted extensions and a
+            // traversal guard replace the old fixed file list, so a rebuilt client
+            // (Vite output with hashed names) needs no server change.
+            int dot = path.lastIndexOf('.');
+            String type = dot < 0 ? null : TYPES.get(path.substring(dot).toLowerCase(Locale.ROOT));
+            if (type == null || path.contains("..") || path.contains("\\") || path.contains("%")) {
                 exchange.sendResponseHeaders(404, -1);
+                return;
+            }
+            try (var stream = LandWeb.class.getResourceAsStream("/webapp" + path)) {
+                if (stream == null) {
+                    exchange.sendResponseHeaders(404, -1);
+                    return;
+                }
+                send(exchange, 200, type, stream.readAllBytes());
             }
         }
     }
