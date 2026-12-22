@@ -229,9 +229,11 @@ final class Sandbox {
                 .put("newCells", q.newCells()).put("purchasable", q.purchasable())
                 .put("purchaseCost", q.purchaseCost()).put("purchasingPower", q.purchasingPower())
                 .put("expiresAt", q.expiresAt().toString());
-        var frozen = q.delta().subtract(q.free());
+        var frozen = q.delta().subtract(q.free()).subtract(q.ownOverlap());
         result.put("frozen", frozen.area());
         result.set("conflicts", rectangles(frozen));
+        result.put("ownOverlap", q.ownOverlap().area());
+        result.set("ownRects", rectangles(q.ownOverlap()));
         result.set("target", rectangles(q.target()).get(0));
         return result;
     }

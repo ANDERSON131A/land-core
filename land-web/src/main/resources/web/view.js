@@ -30,6 +30,11 @@ function draw(t){
  g.save();g.beginPath();g.rect(x,y,w,h);g.clip();g.fillStyle=yes?'#efb62e7d':'#c31e32b8';g.fillRect(x,y,w,h);
  g.strokeStyle=yes?'#ffe482':'#ff9c89';g.lineWidth=2.3;g.beginPath();for(let i=0;i<=w+h;i+=9){g.moveTo(x+i,y);g.lineTo(x+i-h,y+h)}g.stroke();g.strokeStyle=yes?'#ffdfa0':'#ff9585';g.lineWidth=3;g.strokeRect(x,y,w,h);g.restore()
  }
+ function ownHatch(r){
+ let x=X(r.x-.5),y=Y(r.z-.5),w=unit*r.w,h=unit*r.h;
+ g.save();g.beginPath();g.rect(x,y,w,h);g.clip();g.fillStyle='#2b6f6fa6';g.fillRect(x,y,w,h);
+ g.strokeStyle='#9fe8e0';g.lineWidth=2.3;g.beginPath();for(let i=0;i<=w+h;i+=9){g.moveTo(x+i,y);g.lineTo(x+i-h,y+h)}g.stroke();g.strokeStyle='#c8f5ef';g.lineWidth=3;g.strokeRect(x,y,w,h);g.restore()
+ }
  function tag(x,y,txt,col,off){
  let fs=cw<540?10:12;g.font='bold '+fs+'px system-ui,sans-serif';g.textBaseline='middle';let w=g.measureText(txt).width+30,h=fs+12;
  g.beginPath();g.roundRect(x-w/2,y-h/2,w,h,6);g.fillStyle='#111a20f2';g.fill();g.lineWidth=1.2;g.strokeStyle=col;g.stroke();
@@ -50,6 +55,7 @@ function draw(t){
  if(quote?.quoteId){
    square(quote.target,'#ffffff',true);
    for(const r of quote.conflicts)hatch(r);
+   for(const r of quote.ownRects||[])ownHatch(r);
  if(mode==='new'){let x=X(center.x),y=Y(center.z);g.fillStyle='#fff';g.fillRect(x-8,y-1,16,2);g.fillRect(x-1,y-8,2,16)}
  }
  for(const c of game?.cases||[]){

@@ -37,7 +37,8 @@ function renderFeed(){
      TerritoryCreated:`新建領地 · 取得 ${fmt(e.area)} 格`,
      TerritoryExpanded:`擴張領地 · 新增可用 ${fmt(e.area)} 格`,
      PurchaseBooked:`購地費 ${fmt(e.amount)} 枚`,
-     ConflictDetected:`重疊 ${fmt(e.area)} 格 · 保留原主權利`
+     ConflictDetected:`重疊 ${fmt(e.area)} 格 · 保留原主權利`,
+     TerritoryMerged:`合併領地 · 吸收 ${fmt(e.area)} 格`
    };
    const owner=lands.find(p=>p.id===e.territoryId);
    const kind=description[e.type]?(owner?.mine?'mine':'npc'):e.type.includes('Activity')?'npc':'deal';
@@ -168,12 +169,13 @@ function render(){
  }
  $('stats').innerHTML+=row('目標範圍',`${quote.target.w} × ${quote.target.h} 格`)+
    row('新增可用',`<span class="mint">${fmt(quote.purchasable)} 格</span>`)+
+   (quote.ownOverlap?row('自有重疊',`<span class="mono">${fmt(quote.ownOverlap)} 格 · 不計費</span>`):'')+
    row('重疊凍結',`<span class="red">${fmt(quote.frozen)} 格</span>`)+
    row('購買力門檻',fmt(quote.purchasingPower)+' 枚');
  $('cost').textContent=fmt(quote.purchaseCost);
- $('warning').innerHTML=quote.frozen
-   ?info('與其他領地重疊','僅購買無爭議區域，重疊部分保留原主權利。',true)
-   :info('可購買','沒有重疊，確認後取得地權。');
+ $('warning').innerHTML=(quote.frozen?info('與其他領地重疊','僅購買無爭議區域，重疊部分保留原主權利。',true):'')+
+   (quote.ownOverlap?info('含自有重疊 '+fmt(quote.ownOverlap)+' 格','這些格子已是你的土地，不重複計費；新範圍完全包住舊領地時會自動合併。'):'')+
+   (!quote.frozen&&!quote.ownOverlap?info('可購買','沒有重疊，確認後取得地權。'):'');
 }
 
 let selectionVersion=0;

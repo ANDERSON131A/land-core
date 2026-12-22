@@ -1,4 +1,4 @@
-# 應用契約 v1.2 草案
+# 應用契約 v1.3 草案
 
 下列名稱是語意契約。JSON 僅作跨語言測試交換，核心接受型別化物件。外殼必須從已驗證身份建立 ActorContext。範例中的 context 代表此受信任資料，不接受玩家自行宣稱為他人。
 
@@ -28,7 +28,7 @@ v1.1 的 Java 接口調整（事件與既有 JSON 仍為 schemaVersion 1）：
 | 階段 | 操作 | 主要輸入 | 輸出／事件 |
 |---|---|---|---|
 | P1 | PreviewTerritory | create 或 expand、中心或 territoryId、radius | Quote，無事件 |
-| P2 | ConfirmTerritory | intent、quoteId、expectedRevision | TerritoryCreated 或 TerritoryExpanded、PurchaseBooked、ConflictDetected |
+| P2 | ConfirmTerritory | intent、quoteId、expectedRevision | TerritoryCreated 或 TerritoryExpanded、PurchaseBooked、ConflictDetected、TerritoryMerged（完全包住自有領地時） |
 | P2 | GetTerritory / ListInBounds | id 或 box、cursor、limit | 目標、實際持有、衝突、授權及下一頁 |
 | P2 | Can / CanBatch | actor、動作、位置集合、minimumRevision | ALLOW、DENY 或 UNCLAIMED，含原因及來源版本 |
 | P2 | GrantPermission / RevokePermission | grantId、對象、範圍、動作、期限 | GrantIssued / GrantRevoked |
@@ -44,6 +44,8 @@ v1.1 的 Java 接口調整（事件與既有 JSON 仍為 schemaVersion 1）：
 
 確認擴張只建立衝突記錄。自動發起由應用層使用明確授權的後續命令完成，未達門檻顯示等待原因，不能自動補送未經同意的新價格。舊版 GUI 如要一鍵「確認並協商」，需在確認前顯示購地費及各筆預留，明定合併交易或分步結果。
 
+自有重疊（v1.3）：預覽與確認允許覆蓋自己其他領地。這些格子不計費、不計入完整購買力門檻，也不會凍結；Quote 以 ownOverlap 回報格數與範圍。確認的方形完全包住同主其他領地（含同心與相同）時自動吸收合併並發出 TerritoryMerged，保留最早的 heldSince 與 createdAt——合併不是易主。依 D05 暫定規則，被併領地仍有非終態案件或有效第三方授權時跳過合併，兩塊並存，購買本身照常完成。SELF_OVERLAP 僅保留為相容代碼，引擎不再回傳。
+
 ## 錯誤處理
 
 | 代碼 | 外殼行為 |
@@ -51,7 +53,7 @@ v1.1 的 Java 接口調整（事件與既有 JSON 仍為 schemaVersion 1）：
 | INVALID_INPUT、OVERFLOW、OUT_OF_BOUNDS | 修正輸入，不能靜默縮地 |
 | NOT_AUTHORIZED、OWNER_CHANGED | 取消操作，重新讀取權限 |
 | QUOTE_EXPIRED、STALE_REVISION、POLICY_CHANGED | 重新預覽，請玩家重新確認 |
-| CONFLICT_BLOCKED、NO_FREE_CELLS、SELF_OVERLAP | 顯示衝突圖層與原因 |
+| CONFLICT_BLOCKED、NO_FREE_CELLS | 顯示衝突圖層與原因。自有重疊不計費，引擎不再回傳 SELF_OVERLAP（代碼保留供相容） |
 | INSUFFICIENT_FUNDS、HOLD_TOO_LARGE | 顯示所需額度，只向本人提供帳戶餘額 |
 | HOLD_TOO_SHORT、DUPLICATE_CASE、COOLDOWN | 顯示可發起時間或既有案件 |
 | FEATURE_DISABLED、INVALID_TRANSITION、OFFER_STALE | 停止送出，刷新目前動作 |

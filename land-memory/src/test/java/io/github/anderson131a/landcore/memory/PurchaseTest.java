@@ -222,7 +222,9 @@ class PurchaseTest {
         assertEquals(859, result.territory().owned().area());
         assertEquals(first.heldSince(), result.territory().heldSince());
         assertEquals(3, result.territory().version());
-        assertEquals(SELF_OVERLAP, engine.preview(world, me, Intent.create(0, 0, 1)).code());
+        // D13: creating inside one's own territory is allowed but there is nothing
+        // left to buy — every cell is an own-overlap cell, so no quote is issued.
+        assertEquals(NO_FREE_CELLS, engine.preview(world, me, Intent.create(0, 0, 1)).code());
         assertEquals(NO_FREE_CELLS, engine.preview(world, me, Intent.create(18, 0, 1)).code());
     }
 

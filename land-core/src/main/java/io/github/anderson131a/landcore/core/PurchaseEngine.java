@@ -96,7 +96,7 @@ public final class PurchaseEngine {
     }
     public enum Decision { ALLOW, DENY, UNCLAIMED }
     public record Quote(QuoteId quoteId, long revision, Instant expiresAt, String policyVersion,
-                        Region target, Region delta, Region free, List<Conflict> conflicts,
+                        Region target, Region delta, Region free, Region ownOverlap, List<Conflict> conflicts,
                         long purchasingPower, long purchaseCost) {
         public Quote {
             conflicts = List.copyOf(conflicts);
@@ -247,6 +247,7 @@ public final class PurchaseEngine {
         if (!delta.intersect(rules.reserved()).isEmpty()) return new Preview(CONFLICT_BLOCKED, null);
         var conflicts = new ArrayList<Conflict>();
         Region free = delta;
+        Region ownOverlap = Region.empty();
         var spatial = index(space, world);
         if (!world.external().claims().isEmpty() && !spatial.external().query(space.value(), delta).isEmpty())
             return new Preview(CONFLICT_BLOCKED, null);
@@ -255,16 +256,24 @@ public final class PurchaseEngine {
             var t = world.territories().get(candidate);
             var overlap = delta.intersect(t.owned());
             if (overlap.isEmpty()) continue;
-            if (actor.equals(t.owner())) return new Preview(SELF_OVERLAP, null);
-            conflicts.add(new Conflict(t.id(), overlap));
-            free = free.subtract(overlap);
+            if (actor.equals(t.owner())) {
+                // D13: cells already owned through another own territory are free
+                // and excluded from the purchasing-power threshold as well.
+                ownOverlap = ownOverlap.union(overlap);
+            } else {
+                conflicts.add(new Conflict(t.id(), overlap));
+                free = free.subtract(overlap);
+            }
         }
+        if (!ownOverlap.isEmpty()) free = free.subtract(ownOverlap);
         if (free.isEmpty()) return new Preview(NO_FREE_CELLS, null);
         if (!rules.partialExpansion() && !conflicts.isEmpty()) return new Preview(CONFLICT_BLOCKED, null);
         long cost = Math.multiplyExact(free.area(), rules.pricePerCell());
-        long power = rules.requireFullPurchasingPower() ? Math.multiplyExact(delta.area(), rules.pricePerCell()) : cost;
+        long power = rules.requireFullPurchasingPower()
+                ? Math.multiplyExact(delta.subtract(ownOverlap).area(), rules.pricePerCell()) : cost;
         return new Preview(conflicts.isEmpty() ? AVAILABLE : PARTIAL_AVAILABLE,
-                new Quote(id, world.revision(), expiry, rules.version(), target, delta, free, conflicts, power, cost));
+                new Quote(id, world.revision(), expiry, rules.version(), target, delta, free, ownOverlap,
+                        conflicts, power, cost));
     }
 
     public Receipt confirm(SpaceId space, ActorId actor, RequestId request, Intent intent,
@@ -315,7 +324,7 @@ public final class PurchaseEngine {
                     || issued.available() != balance) return reject(world, key, STALE_REVISION);
             // Compare every quoted field except the world revision, under the same write lock.
             q = new Quote(q.quoteId(), world.revision(), q.expiresAt(), q.policyVersion(), q.target(),
-                    q.delta(), q.free(), q.conflicts(), q.purchasingPower(), q.purchaseCost());
+                    q.delta(), q.free(), q.ownOverlap(), q.conflicts(), q.purchasingPower(), q.purchaseCost());
         }
         var fresh = calculate(space, world, key.actor(), command.intent(), rules, q.quoteId(), q.expiresAt());
         if (!q.equals(fresh.quote())) {
@@ -338,21 +347,25 @@ public final class PurchaseEngine {
             next = new Territory(old.id(), old.owner(), old.x(), old.z(), intent.radius(), old.heldSince(),
                     Math.incrementExact(old.version()), old.owned().union(q.free()), conflicts, old.createdAt());
         }
+        var territories = new LinkedHashMap<>(world.territories());
+        var absorption = absorb(space, world, next, now, territories);
+        territories = absorption.territories();
+        final Territory settled = absorption.territory();
+        territories.put(settled.id(), settled);
+
         long revision = Math.incrementExact(world.revision());
         var balances = new HashMap<>(world.balances());
         balances.put(key.actor(), Math.subtractExact(balance, q.purchaseCost()));
         long treasury = Math.addExact(world.treasury(), q.purchaseCost());
         var ledger = new ArrayList<>(world.ledger());
-        ledger.add(new Booking(key, next.id(), q.purchaseCost()));
-        var territories = new LinkedHashMap<>(world.territories());
-        territories.put(next.id(), next);
+        ledger.add(new Booking(key, settled.id(), q.purchaseCost()));
 
         var events = new ArrayList<>(world.events());
         // Allocate sequence numbers inside the snapshot so an aborted write consumes none.
         class Outbox {
             void add(String type, Region region, long amount, TerritoryId target) {
                 long sequence = events.isEmpty() ? 1 : Math.incrementExact(events.getLast().sequence());
-                events.add(new Event(ids.next("event"), space, sequence, next.id(), next.version(), now,
+                events.add(new Event(ids.next("event"), space, sequence, settled.id(), settled.version(), now,
                         key.request(), rules.version(), type, region, amount, target));
             }
         }
@@ -360,15 +373,57 @@ public final class PurchaseEngine {
         outbox.add(create ? "TerritoryCreated" : "TerritoryExpanded", q.free(), 0, null);
         outbox.add("PurchaseBooked", q.free(), q.purchaseCost(), null);
         for (var c : q.conflicts()) outbox.add("ConflictDetected", c.region(), 0, c.targetId());
+        for (var id : absorption.absorbed()) {
+            var absorbed = world.territories().get(id);
+            outbox.add("TerritoryMerged", absorbed.target(), 0, id);
+        }
         var updated = new World(revision, balances, treasury, territories, world.grants(),
                 world.receipts(), ledger, events, world.negotiations(), world.external());
-        updated = NegotiationEngine.invalidateChanged(updated, space, next.id(), key, now, ids);
-        var receipt = new Receipt(COMMITTED, key.request(), revision, next,
+        updated = NegotiationEngine.invalidateChanged(updated, space, settled.id(), key, now, ids);
+        var receipt = new Receipt(COMMITTED, key.request(), revision, settled,
                 updated.events().subList(world.events().size(), updated.events().size()));
         var receipts = new HashMap<>(world.receipts());
         receipts.put(key, new Saved(command, receipt));
         return new Change<>(new World(revision, updated.balances(), treasury, territories, updated.grants(),
                 receipts, ledger, updated.events(), updated.negotiations(), updated.external()), receipt);
+    }
+
+    /** D13 absorption result: the surviving territory, the ids it absorbed, and the updated map. */
+    private record Absorption(Territory territory, List<TerritoryId> absorbed,
+                              LinkedHashMap<TerritoryId, Territory> territories) {}
+
+    /**
+     * Absorbs same-owner territories whose target square lies fully inside {@code next}
+     * (containment includes concentric and identical squares). Per the D05 tentative rule,
+     * a merge is skipped while the absorbed territory still has a non-terminal case or an
+     * active third-party grant; the purchase itself stays valid and both territories coexist.
+     * Merging keeps the earliest heldSince/createdAt: it is not an ownership change.
+     */
+    private Absorption absorb(SpaceId space, World world, Territory next, Instant now,
+                              LinkedHashMap<TerritoryId, Territory> territories) {
+        var absorbed = new ArrayList<TerritoryId>();
+        var candidates = index(space, world).index().query(space.value(), next.target());
+        for (var id : candidates.stream().sorted(Comparator.comparing(TerritoryId::value)).toList()) {
+            if (id.equals(next.id())) continue;
+            var other = territories.get(id);
+            if (other == null || !other.owner().equals(next.owner())) continue;
+            if (!other.target().subtract(next.target()).isEmpty()) continue;
+            boolean pending = world.negotiations().cases().values().stream().anyMatch(c ->
+                    (c.source().equals(other.id()) || c.target().equals(other.id())) && !c.state().terminal());
+            boolean granted = world.grants().stream()
+                    .anyMatch(g -> g.territory().equals(other.id()) && g.activeAt(now));
+            if (pending || granted) continue;
+            var conflicts = new ArrayList<>(next.conflicts());
+            conflicts.addAll(other.conflicts());
+            next = new Territory(next.id(), next.owner(), next.x(), next.z(), next.radius(),
+                    other.heldSince().isBefore(next.heldSince()) ? other.heldSince() : next.heldSince(),
+                    Math.incrementExact(next.version()),
+                    next.owned().union(other.owned()), conflicts,
+                    other.createdAt().isBefore(next.createdAt()) ? other.createdAt() : next.createdAt());
+            territories.remove(other.id());
+            absorbed.add(other.id());
+        }
+        return new Absorption(next, List.copyOf(absorbed), territories);
     }
 
     public long revision(SpaceId space) { return store.read(space).revision(); }
